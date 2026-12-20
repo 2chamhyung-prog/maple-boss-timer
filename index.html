@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F7F9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101114">
+<title>메랜 보스 타이머</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111214'/%3E%3Ccircle cx='32' cy='34' r='17' fill='none' stroke='%23ffffff' stroke-width='5'/%3E%3Cpath d='M32 24v10l7 5' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme: light;
+  --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+  --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+  --key:#000000; --on-key:#FFFFFF;
+  --ok:#0B7A4B; --wait:#B45309; --bad:#B3261E;
+  --scrim: rgba(16,17,20,.42);
+  --shadow: 0 8px 28px rgba(0,0,0,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --ground:#101114; --card:#1B1D22; --fill: rgba(255,255,255,.07);
+    --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+    --key:#F4F5F7; --on-key:#111214;
+    --ok:#4ACB8B; --wait:#F2A93B; --bad:#FF7A70;
+    --scrim: rgba(0,0,0,.6);
+    --shadow: 0 8px 28px rgba(0,0,0,.5);
+  }
+}
+*, *::before, *::after{ box-sizing: border-box; }
+[hidden]{ display:none !important; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  margin:0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+body.no-scroll{ overflow:hidden; }
+button, input{ font: inherit; color: inherit; }
+button{ cursor:pointer; touch-action: manipulation; }
+h1, h2, p{ margin:0; }
+.glyph{ width:20px; height:20px; flex:none; fill:none; stroke: currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ---------- layout ---------- */
+.wrap{
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+}
+.top{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding: 2px 2px 14px;
+}
+.top-id{ min-width:0; }
+h1{
+  font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;
+  text-wrap: balance;
+}
+.clock{ margin-top: 3px; font-size: 12.5px; color: var(--quiet); }
+.add-btn{
+  appearance:none; -webkit-appearance:none;
+  flex:none; display:inline-flex; align-items:center; gap:4px;
+  height: 44px; padding: 0 14px 0 10px;
+  border:none; border-radius: 999px;
+  background: var(--key); color: var(--on-key);
+  font-size: 14px; font-weight: 700; white-space: nowrap;
+  transition: transform 120ms ease-out;
+}
+.add-btn:active{ transform: scale(.97); }
+
+.list{
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* ---------- boss card ---------- */
+.boss{
+  min-width: 0;
+  display:flex; flex-direction:column;
+  background: var(--card);
+  border-radius: 20px;
+  padding: 13px 16px 14px;
+}
+.head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.id{ min-width:0; flex:1 1 auto; }
+.name{
+  font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.caption{ margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--quiet); }
+.tag{
+  flex:none;
+  display:inline-flex; align-items:center; gap:6px;
+  padding-top: 3px;
+  font-size: 13px; font-weight: 700; line-height: 1.3;
+  white-space: nowrap;
+}
+.dot{ width:8px; height:8px; border-radius:50%; background: currentColor; flex:none; }
+.boss.is-ready .tag{ color: var(--ok); }
+.boss.is-wait .tag{ color: var(--wait); }
+
+.detail{ margin-top: 8px; }
+.count{
+  font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;
+}
+.sub{ margin-top: 2px; font-size: 13px; color: var(--quiet); }
+
+.actions{ display:flex; gap:8px; margin-top:auto; padding-top: 10px; }
+.actions.confirmrow{ align-items:center; }
+.confirm-label{ flex:1 1 auto; min-width:0; font-size:13px; font-weight:600; color:var(--quiet); }
+
+.btn{
+  appearance:none; -webkit-appearance:none;
+  border:none; border-radius:12px;
+  min-height:44px; min-width:0; padding: 0 8px;
+  background: var(--fill); color: var(--text);
+  font-size:14px; font-weight:600; white-space:nowrap;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.actions .btn{ flex: 1 1 0; }
+.actions .btn.primary{ flex: 1.25 1 0; }
+.actions.confirmrow .btn{ flex: 0 0 auto; padding: 0 14px; }
+.btn.primary{ background: var(--key); color: var(--on-key); font-weight: 700; }
+.btn:active:not(:disabled){ transform: scale(.97); }
+.btn.primary:disabled{ background: var(--fill); color: var(--faint); font-weight: 600; }
+.btn:disabled{ color: var(--faint); }
+.btn.danger{ color: var(--bad); font-weight: 700; }
+
+@media (hover:hover){
+  .btn:hover:not(:disabled), .add-btn:hover, .chip:hover, .seg-btn:hover, .step-btn:hover:not(:disabled), .link-danger:hover{ opacity: .88; }
+  .actions .btn.primary:hover:not(:disabled){ opacity: .84; }
+}
+
+@keyframes pop{ from{ opacity:.3; transform: translateY(4px); } to{ opacity:1; transform:none; } }
+.detail.flash .count{ animation: pop 200ms ease-out; }
+.tag.flash{ animation: pop 200ms ease-out; }
+
+.foot{ margin: 16px 4px 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
+
+/* ---------- sheet ---------- */
+.layer{
+  position: fixed; inset: 0; z-index: 50;
+  display:flex; align-items:flex-end; justify-content:center;
+}
+.scrim{
+  position:absolute; inset:0;
+  background: var(--scrim);
+  animation: fade 160ms ease-out;
+}
+@keyframes fade{ from{ opacity:0; } to{ opacity:1; } }
+.sheet{
+  position:relative;
+  width:100%; max-width:480px;
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  overflow-y:auto; overscroll-behavior: contain;
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--shadow);
+  padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+  animation: rise 180ms ease-out;
+  outline: none;
+}
+@keyframes rise{ from{ transform: translateY(24px); opacity:0; } to{ transform:none; opacity:1; } }
+@media (min-width: 640px){
+  .layer{ align-items:center; }
+  .sheet{ border-radius:20px; padding-bottom:18px; margin: 20px; }
+}
+
+.sheet-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.sheet-head h2{ font-size:18px; font-weight:800; letter-spacing:-0.01em; line-height:1.3; min-width:0; text-wrap: balance; }
+.icon-btn{
+  appearance:none; -webkit-appearance:none;
+  flex:none; width:44px; height:44px; margin-right:-8px;
+  display:grid; place-items:center;
+  border:none; border-radius:999px;
+  background: var(--fill); color: var(--text);
+  transition: transform 120ms ease-out;
+}
+.icon-btn:active{ transform: scale(.94); }
+
+.field-label{ display:block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.field{
+  appearance:none; -webkit-appearance:none;
+  display:block; width:100%; min-height:48px;
+  background: var(--fill); border:none; border-radius: 12px;
+  padding: 0 14px;
+  color: var(--text); font-size: 16px; font-family: inherit;
+  outline: none;
+}
+.field:focus{ box-shadow: inset 0 0 0 2px var(--key); }
+.field::placeholder{ color: var(--faint); }
+.field::-webkit-calendar-picker-indicator{ opacity:.65; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+input[type="number"]{ -moz-appearance: textfield; }
+
+.dur-row{ display:flex; gap:8px; align-items:stretch; }
+.dur-num{ flex:1 1 auto; width:auto; min-width:0; font-size:17px; font-weight:700; }
+.dur-row .seg-btn{ min-height:48px; }
+
+.seg{ display:flex; gap:6px; }
+.seg-wide{ width:100%; }
+.seg-wide .seg-btn{ flex:1 1 0; }
+.seg-btn{
+  appearance:none; -webkit-appearance:none;
+  border:none; border-radius:999px;
+  min-height:44px; padding: 0 14px;
+  background: var(--fill); color: var(--text);
+  font-size:14px; font-weight:600; white-space:nowrap;
+  transition: transform 120ms ease-out;
+}
+.seg-btn[aria-pressed="true"]{ background: var(--key); color: var(--on-key); font-weight:700; }
+.seg-btn:active{ transform: scale(.97); }
+
+.quick{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.chip{
+  appearance:none; -webkit-appearance:none;
+  border:none; border-radius:999px;
+  min-height:44px; padding: 0 14px;
+  background: var(--fill); color: var(--text);
+  font-size:13.5px; font-weight:600; white-space:nowrap;
+  transition: transform 120ms ease-out;
+}
+.chip[aria-pressed="true"]{ background: var(--key); color: var(--on-key); font-weight:700; }
+.chip:active{ transform: scale(.97); }
+
+.stepper{ display:flex; align-items:center; gap:10px; }
+.step-btn{
+  appearance:none; -webkit-appearance:none;
+  flex:none; width:56px; height:50px;
+  display:grid; place-items:center;
+  border:none; border-radius:12px;
+  background: var(--fill); color: var(--text);
+  transition: transform 120ms ease-out;
+}
+.step-btn:active:not(:disabled){ transform: scale(.95); }
+.step-btn:disabled{ color: var(--faint); }
+.step-val{ flex:1 1 auto; text-align:center; font-size:24px; font-weight:800; letter-spacing:-0.01em; }
+.step-val .unit{ margin-left:2px; font-size:14px; font-weight:600; color:var(--quiet); }
+
+.hint{ margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: var(--quiet); }
+.err{ margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--bad); }
+
+.sheet-actions{ display:flex; gap:8px; margin-top:18px; }
+.sheet-actions .btn{ flex:1 1 0; min-height:48px; font-size:15px; }
+
+.danger-zone{ display:flex; justify-content:center; margin-top:12px; }
+.link-danger{
+  appearance:none; -webkit-appearance:none;
+  border:none; background:transparent;
+  color: var(--bad); font-size:14px; font-weight:600;
+  min-height:44px; padding: 0 16px; border-radius:12px;
+  transition: transform 120ms ease-out;
+}
+.link-danger.confirming{ background: var(--fill); font-weight:700; }
+.link-danger:active{ transform: scale(.97); }
+
+.btn:focus-visible, .chip:focus-visible, .seg-btn:focus-visible, .add-btn:focus-visible,
+.icon-btn:focus-visible, .step-btn:focus-visible, .link-danger:focus-visible{
+  outline: 2px solid var(--key); outline-offset: 2px;
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div class="top-id">
+      <h1>메랜 보스 타이머</h1>
+      <p class="clock" id="clock"></p>
+    </div>
+    <button type="button" class="add-btn" id="addBtn">
+      <svg class="glyph" aria-hidden="true"><use href="#i-plus" xlink:href="#i-plus"></use></svg>
+      <span>보스 추가</span>
+    </button>
+  </header>
+
+  <main>
+    <div class="list" id="list"></div>
+    <p class="foot">일일 보스 초기화는 매일 00:00(KST) 기준이에요. 기록은 이 브라우저에만 저장돼요.</p>
+    <noscript><p class="err">타이머를 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </main>
+</div>
+
+<div class="layer" id="layer" hidden>
+  <div class="scrim" data-close></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+    <div class="sheet-head">
+      <h2 id="sheetTitle"></h2>
+      <button type="button" class="icon-btn" data-close aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#i-x" xlink:href="#i-x"></use></svg>
+      </button>
+    </div>
+
+    <!-- 시간 수정: 쿨타임 보스 -->
+    <div class="sheet-body" id="editCooldown" hidden>
+      <label class="field-label" for="dtInput">마지막 입장 시각</label>
+      <input type="datetime-local" id="dtInput" class="field">
+      <div class="quick" id="dtQuick">
+        <button type="button" class="chip" data-min="0">지금</button>
+        <button type="button" class="chip" data-min="10">10분 전</button>
+        <button type="button" class="chip" data-min="30">30분 전</button>
+        <button type="button" class="chip" data-min="60">1시간 전</button>
+      </div>
+      <p class="hint">이미 들어갔던 시각을 넣으면 재입장 가능 시각을 다시 계산해요. 지금보다 이전 시각만 넣을 수 있어요.</p>
+      <p class="err" id="dtErr" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="button" class="btn primary" id="dtSave">저장</button>
+      </div>
+    </div>
+
+    <!-- 시간 수정: 일일 보스 (오늘 사용 횟수) -->
+    <div class="sheet-body" id="editDaily" hidden>
+      <p class="field-label">오늘 사용한 횟수</p>
+      <div class="stepper">
+        <button type="button" class="step-btn" id="usedMinus" aria-label="한 번 줄이기">
+          <svg class="glyph" aria-hidden="true"><use href="#i-minus" xlink:href="#i-minus"></use></svg>
+        </button>
+        <div class="step-val"><span id="usedVal">0</span><span class="unit">회</span></div>
+        <button type="button" class="step-btn" id="usedPlus" aria-label="한 번 늘리기">
+          <svg class="glyph" aria-hidden="true"><use href="#i-plus" xlink:href="#i-plus"></use></svg>
+        </button>
+      </div>
+      <p class="hint">매일 00:00(KST)에 <span id="usedMax">2</span>회로 돌아가요. 오늘 들어간 횟수만큼 맞춰 두면 돼요.</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="button" class="btn primary" id="usedSave">저장</button>
+      </div>
+    </div>
+
+    <!-- 보스 추가 -->
+    <div class="sheet-body" id="addBody" hidden>
+      <label class="field-label" for="addName">보스 이름</label>
+      <input class="field" id="addName" type="text" maxlength="24" placeholder="예: 네오도쿄 보스" autocomplete="off" autocapitalize="off">
+      <p class="field-label">방식</p>
+      <div class="seg seg-wide" id="kindSeg" role="group" aria-label="방식">
+        <button type="button" class="seg-btn" data-kind="cooldown" aria-pressed="true">쿨타임</button>
+        <button type="button" class="seg-btn" data-kind="daily" aria-pressed="false">하루 횟수</button>
+      </div>
+
+      <div id="addCooldownGrp">
+        <label class="field-label" for="addHours">쿨타임</label>
+        <div class="dur-row">
+          <input class="field dur-num" id="addHours" type="number" inputmode="numeric" min="1" max="1440" step="1" value="24">
+          <div class="seg" id="unitSeg" role="group" aria-label="단위">
+            <button type="button" class="seg-btn" data-unit="h" aria-pressed="true">시간</button>
+            <button type="button" class="seg-btn" data-unit="d" aria-pressed="false">일</button>
+          </div>
+        </div>
+        <div class="quick" id="hoursQuick">
+          <button type="button" class="chip" data-h="12" data-unit="h" aria-pressed="false">12시간</button>
+          <button type="button" class="chip" data-h="24" data-unit="h" aria-pressed="false">24시간</button>
+          <button type="button" class="chip" data-h="3" data-unit="d" aria-pressed="false">3일</button>
+          <button type="button" class="chip" data-h="7" data-unit="d" aria-pressed="false">7일</button>
+        </div>
+      </div>
+
+      <div id="addDailyGrp" hidden>
+        <p class="field-label">하루 입장 횟수</p>
+        <div class="seg seg-wide" id="limitSeg" role="group" aria-label="하루 입장 횟수">
+          <button type="button" class="seg-btn" data-limit="1" aria-pressed="true">1회</button>
+          <button type="button" class="seg-btn" data-limit="2" aria-pressed="false">2회</button>
+          <button type="button" class="seg-btn" data-limit="3" aria-pressed="false">3회</button>
+          <button type="button" class="seg-btn" data-limit="4" aria-pressed="false">4회</button>
+        </div>
+        <p class="hint">매일 00:00(KST)에 처음 횟수로 돌아가요.</p>
+      </div>
+
+      <p class="err" id="addErr" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="button" class="btn primary" id="addSave">추가</button>
+      </div>
+    </div>
+
+    <div class="danger-zone" id="customZone" hidden>
+      <button type="button" class="link-danger" id="delBoss">이 보스 삭제</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constants & helpers ---------- */
+  var KST = 9 * 3600 * 1000;          /* UTC+9, no DST */
+  var DAY_MS = 86400000;
+  var KEY_PREFIX = 'ml_boss_';
+  var CUSTOM_PREFIX = 'ml_boss_custom_';
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function kstParts(ms) {
+    var d = new Date(ms + KST);
+    return {
+      y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(),
+      h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds(), wd: d.getUTCDay()
+    };
+  }
+  function kstDayKey(ms) {
+    var p = kstParts(ms);
+    return p.y + '-' + pad2(p.mo) + '-' + pad2(p.d);
+  }
+  function nextKstMidnight(ms) {
+    return (Math.floor((ms + KST) / DAY_MS) + 1) * DAY_MS - KST;
+  }
+  function fmtRemain(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    if (d > 0) {
+      if (d === 1 && h === 0 && m === 0 && s === 0) return '24:00:00';
+      return d + '일 ' + pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+    }
+    return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+  }
+  function fmtNext(ts, now) {
+    var p = kstParts(ts), n = kstParts(now);
+    var hm = pad2(p.h) + ':' + pad2(p.mi);
+    var diff = Math.round((Date.UTC(p.y, p.mo - 1, p.d) - Date.UTC(n.y, n.mo - 1, n.d)) / DAY_MS);
+    if (diff <= 0) return '오늘 ' + hm;
+    if (diff === 1) return '내일 ' + hm;
+    return p.mo + '.' + p.d + ' ' + hm;
+  }
+  function fmtClock(now) {
+    var p = kstParts(now);
+    var wd = ['일', '월', '화', '수', '목', '금', '토'][p.wd];
+    return p.mo + '월 ' + p.d + '일 (' + wd + ') ' + pad2(p.h) + ':' + pad2(p.mi) + ':' + pad2(p.s);
+  }
+  function toLocalInput(ms) {
+    var d = new Date(ms);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  /* ---------- storage (localStorage mirrors to memory only if the browser blocks it) ---------- */
+  var mem = {};
+  var lsBroken = false;
+  function readRaw(key) {
+    if (!lsBroken) {
+      try { return window.localStorage.getItem(key); }
+      catch (e) { lsBroken = true; }
+    }
+    return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null;
+  }
+  function writeRaw(key, val) {
+    if (!lsBroken) {
+      try { window.localStorage.setItem(key, val); return; }
+      catch (e) { lsBroken = true; }
+    }
+    mem[key] = val;
+  }
+  function removeRaw(key) {
+    if (!lsBroken) {
+      try { window.localStorage.removeItem(key); return; }
+      catch (e) { lsBroken = true; }
+    }
+    delete mem[key];
+  }
+  function allKeys() {
+    if (!lsBroken) {
+      try {
+        var out = [];
+        for (var i = 0; i < window.localStorage.length; i++) {
+          var k = window.localStorage.key(i);
+          if (k) out.push(k);
+        }
+        return out;
+      } catch (e) { lsBroken = true; }
+    }
+    return Object.keys(mem);
+  }
+  function readJson(key) {
+    var raw = readRaw(key);
+    if (!raw) return null;
+    try {
+      var o = JSON.parse(raw);
+      return (o && typeof o === 'object') ? o : null;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- boss definitions ---------- */
+  var BUILTINS = [
+    { id: 'papulatus', name: '파풀라투스', kind: 'cooldown', hours: 24,  caption: '입장 기준 24시간 쿨타임' },
+    { id: 'pianus',    name: '피아누스',   kind: 'cooldown', hours: 168, caption: '붕어 · 비늘 수령 기준 7일(168시간) 쿨타임' },
+    { id: 'targa',     name: '타르가',     kind: 'cooldown', hours: 168, caption: '말레이시아 · 입장 기준 7일(168시간) 쿨타임' },
+    { id: 'scarlion',  name: '스칼리온',   kind: 'cooldown', hours: 168, caption: '말레이시아 · 입장 기준 7일(168시간) 쿨타임' },
+    { id: 'zakum',     name: '자쿰',       kind: 'daily', limit: 2, caption: '하루 2회 · 매일 00:00 초기화' },
+    { id: 'horntail',  name: '혼테일',     kind: 'daily', limit: 2, caption: '하루 2회 · 매일 00:00 초기화' },
+    { id: 'pinkbean',  name: '핑크빈',     kind: 'daily', limit: 1, caption: '하루 1회 · 매일 00:00 초기화' }
+  ];
+
+  function durText(h) {
+    if (h === 24) return '24시간';
+    if (h >= 24 && h % 24 === 0) return (h / 24) + '일(' + h + '시간)';
+    return h + '시간';
+  }
+  function defFromCustom(obj) {
+    var name = String(obj.name).trim().slice(0, 30) || '보스';
+    var created = Number(obj.created) || 0;
+    if (obj.kind === 'cooldown') {
+      var h = Number(obj.hours);
+      if (!isFinite(h) || h <= 0) h = 24;
+      h = Math.min(24 * 60, Math.max(1, Math.round(h)));
+      return { name: name, kind: 'cooldown', hours: h, caption: durText(h) + ' 쿨타임', created: created };
+    }
+    var lim = Number(obj.limit);
+    if (!isFinite(lim) || lim <= 0) lim = 1;
+    lim = Math.min(10, Math.max(1, Math.round(lim)));
+    return { name: name, kind: 'daily', limit: lim, caption: '하루 ' + lim + '회 · 매일 00:00 초기화', created: created };
+  }
+
+  /* ---------- runtime state ---------- */
+  var bosses = [];
+  var pendingReset = null;
+  var resetTimer = 0;
+  var sheetBoss = null;
+  var usedDraft = 0;
+  var addKind = 'cooldown';
+  var addUnit = 'h';
+  var addLimit = 1;
+  var delArmed = false;
+  var delTimer = 0;
+  var lastClock = '';
+  var els = {};
+
+  function makeBoss(key, def, state, custom) {
+    return { key: key, def: def, state: state, custom: !!custom, custom_el: null, refs: null, cache: {}, el: null };
+  }
+  function setBossState(boss, obj) {
+    boss.state = obj;
+    writeRaw(boss.key, JSON.stringify(obj));
+  }
+  function staticFields(boss) {
+    if (!boss.custom) return {};
+    var d = boss.def;
+    var o = { custom: true, name: d.name, kind: d.kind, created: d.created };
+    if (d.kind === 'cooldown') o.hours = d.hours; else o.limit = d.limit;
+    return o;
+  }
+  function bossByKey(key) {
+    for (var i = 0; i < bosses.length; i++) if (bosses[i].key === key) return bosses[i];
+    return null;
+  }
+
+  function loadBosses() {
+    bosses = [];
+    var i;
+    for (i = 0; i < BUILTINS.length; i++) {
+      var b = BUILTINS[i];
+      var key = KEY_PREFIX + b.id;
+      bosses.push(makeBoss(key, b, readJson(key), false));
+    }
+    var found = [];
+    var keys = allKeys();
+    for (i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k.indexOf(CUSTOM_PREFIX) !== 0) continue;
+      var obj = readJson(k);
+      if (!obj) continue;
+      if (typeof obj.name !== 'string' || !obj.name.trim()) continue;
+      if (obj.kind !== 'cooldown' && obj.kind !== 'daily') continue;
+      found.push({ key: k, obj: obj });
+    }
+    found.sort(function (a, b) { return (Number(a.obj.created) || 0) - (Number(b.obj.created) || 0); });
+    for (i = 0; i < found.length; i++) {
+      bosses.push(makeBoss(found[i].key, defFromCustom(found[i].obj), found[i].obj, true));
+    }
+  }
+
+  /* ---------- status ---------- */
+  function getStatus(boss, now) {
+    var def = boss.def, st = boss.state;
+    if (def.kind === 'cooldown') {
+      var last = (st && typeof st.last === 'number' && isFinite(st.last)) ? st.last : null;
+      if (last === null) return { ready: true, hasRecord: false };
+      var next = last + def.hours * 3600000;
+      if (now < next) return { ready: false, next: next, remain: next - now, hasRecord: true };
+      return { ready: true, hasRecord: true };
+    }
+    var today = kstDayKey(now);
+    var used = 0;
+    if (st && st.day === today) {
+      var u = Number(st.used);
+      if (isFinite(u)) used = Math.max(0, Math.min(def.limit, Math.floor(u)));
+    }
+    var left = def.limit - used;
+    if (left > 0) return { ready: true, left: left, hasRecord: used > 0 };
+    var mid = nextKstMidnight(now);
+    return { ready: false, next: mid, remain: mid - now, left: 0, hasRecord: true };
+  }
+
+  /* ---------- card DOM ---------- */
+  function mkBtn(cls, act, label) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (cls ? ' ' + cls : '');
+    b.setAttribute('data-act', act);
+    b.textContent = label;
+    return b;
+  }
+  function buildCardEl(boss) {
+    var el = document.createElement('article');
+    el.className = 'boss';
+    el.setAttribute('data-key', boss.key);
+
+    var head = document.createElement('div'); head.className = 'head';
+    var idBox = document.createElement('div'); idBox.className = 'id';
+    var name = document.createElement('h2'); name.className = 'name'; name.textContent = boss.def.name;
+    var caption = document.createElement('p'); caption.className = 'caption'; caption.textContent = boss.def.caption;
+    idBox.appendChild(name); idBox.appendChild(caption);
+    var tag = document.createElement('span'); tag.className = 'tag';
+    var dot = document.createElement('i'); dot.className = 'dot';
+    var tagText = document.createElement('span'); tagText.className = 'tag-text';
+    tag.appendChild(dot); tag.appendChild(tagText);
+    head.appendChild(idBox); head.appendChild(tag);
+
+    var detail = document.createElement('div'); detail.className = 'detail'; detail.hidden = true;
+    var count = document.createElement('div'); count.className = 'count';
+    var sub = document.createElement('div'); sub.className = 'sub';
+    detail.appendChild(count); detail.appendChild(sub);
+
+    var actions = document.createElement('div'); actions.className = 'actions';
+    var bEnter = mkBtn('primary', 'enter', '지금 입장');
+    var bEdit = mkBtn('', 'edit', '시간 수정');
+    var bReset = mkBtn('', 'reset', '초기화');
+    actions.appendChild(bEnter); actions.appendChild(bEdit); actions.appendChild(bReset);
+
+    var confirmRow = document.createElement('div'); confirmRow.className = 'actions confirmrow'; confirmRow.hidden = true;
+    var cLabel = document.createElement('span'); cLabel.className = 'confirm-label'; cLabel.textContent = '기록을 지울까요?';
+    var cCancel = mkBtn('', 'resetCancel', '취소');
+    var cOk = mkBtn('danger', 'resetOk', '초기화');
+    confirmRow.appendChild(cLabel); confirmRow.appendChild(cCancel); confirmRow.appendChild(cOk);
+
+    el.appendChild(head); el.appendChild(detail); el.appendChild(actions); el.appendChild(confirmRow);
+    boss.refs = {
+      el: el, tag: tag, tagText: tagText, detail: detail, count: count, sub: sub,
+      actions: actions, confirmRow: confirmRow, bEnter: bEnter, bEdit: bEdit, bReset: bReset
+    };
+    boss.cache = {};
+    return el;
+  }
+
+  function updateCard(boss, now) {
+    var r = boss.refs;
+    if (!r) return;
+    var c = boss.cache;
+    var def = boss.def;
+    var st = getStatus(boss, now);
+    var wait = !st.ready;
+
+    var tagText = wait ? '대기 중' : '입장 가능';
+    if (def.kind === 'daily') tagText += ' · ' + (st.ready ? st.left : 0) + '회 남음';
+    if (c.tagText !== tagText) { r.tagText.textContent = tagText; c.tagText = tagText; }
+
+    if (c.wait !== wait) {
+      r.el.classList.toggle('is-wait', wait);
+      r.el.classList.toggle('is-ready', !wait);
+      c.wait = wait;
+    }
+
+    if (c.hiddenDetail !== wait) { r.detail.hidden = !wait; c.hiddenDetail = wait; }
+
+    var countTxt = '', subTxt = '';
+    if (wait) {
+      countTxt = fmtRemain(st.remain);
+      subTxt = '재입장 ' + fmtNext(st.next, now);
+    }
+    if (c.count !== countTxt) { r.count.textContent = countTxt; c.count = countTxt; }
+    if (c.sub !== subTxt) { r.sub.textContent = subTxt; c.sub = subTxt; }
+
+    if (r.bEnter.disabled !== wait) r.bEnter.disabled = wait;
+    var resetDis = !st.hasRecord;
+    if (r.bReset.disabled !== resetDis) r.bReset.disabled = resetDis;
+
+    var confirming = (pendingReset === boss.key);
+    if (c.confirming !== confirming) {
+      r.confirmRow.hidden = !confirming;
+      r.actions.hidden = confirming;
+      c.confirming = confirming;
+    }
+  }
+
+  function refreshAll(now) {
+    if (now == null) now = Date.now();
+    var s = fmtClock(now);
+    if (s !== lastClock) { els.clock.textContent = s; lastClock = s; }
+    for (var i = 0; i < bosses.length; i++) updateCard(bosses[i], now);
+  }
+
+  function buildList() {
+    els.list.textContent = '';
+    for (var i = 0; i < bosses.length; i++) {
+      var boss = bosses[i];
+      var el = buildCardEl(boss);
+      boss.el = el;
+      els.list.appendChild(el);
+    }
+    refreshAll(Date.now());
+  }
+
+  function flash(el) {
+    if (!el) return;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    if (el._flashT) clearTimeout(el._flashT);
+    el._flashT = setTimeout(function () { el.classList.remove('flash'); }, 260);
+  }
+  function pulse(boss, now) {
+    if (!boss.refs) return;
+    updateCard(boss, now);
+    var st = getStatus(boss, now);
+    flash(st.ready ? boss.refs.tag : boss.refs.detail);
+  }
+
+  /* ---------- actions ---------- */
+  function doEnter(boss, now) {
+    var st = getStatus(boss, now);
+    if (!st.ready) return;
+    if (boss.def.kind === 'cooldown') {
+      setBossState(boss, Object.assign({}, staticFields(boss), { last: now }));
+    } else {
+      var today = kstDayKey(now);
+      var prev = (boss.state && boss.state.day === today) ? Math.floor(Number(boss.state.used) || 0) : 0;
+      var used = Math.min(boss.def.limit, Math.max(0, prev) + 1);
+      setBossState(boss, Object.assign({}, staticFields(boss), { day: today, used: used }));
+    }
+    pulse(boss, now);
+  }
+
+  function askReset(boss, now) {
+    if (!getStatus(boss, now).hasRecord) return;
+    pendingReset = boss.key;
+    if (resetTimer) clearTimeout(resetTimer);
+    resetTimer = setTimeout(function () {
+      if (pendingReset === boss.key) { pendingReset = null; refreshAll(Date.now()); }
+    }, 5000);
+    refreshAll(now);
+  }
+  function doReset(boss, now) {
+    if (boss.custom) setBossState(boss, staticFields(boss));
+    else { removeRaw(boss.key); boss.state = null; }
+    pendingReset = null;
+    if (resetTimer) { clearTimeout(resetTimer); resetTimer = 0; }
+    pulse(boss, now);
+  }
+
+  function onListClick(e) {
+    var btn = e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!btn) return;
+    var card = btn.closest('.boss');
+    if (!card) return;
+    var boss = bossByKey(card.getAttribute('data-key'));
+    if (!boss) return;
+    var act = btn.getAttribute('data-act');
+    var now = Date.now();
+    if (pendingReset && act !== 'resetOk' && act !== 'resetCancel') {
+      pendingReset = null;
+      if (resetTimer) { clearTimeout(resetTimer); resetTimer = 0; }
+      refreshAll(now);
+    }
+    if (act === 'enter') doEnter(boss, now);
+    else if (act === 'edit') openEdit(boss);
+    else if (act === 'reset') askReset(boss, now);
+    else if (act === 'resetOk') doReset(boss, now);
+    else if (act === 'resetCancel') { pendingReset = null; if (resetTimer) { clearTimeout(resetTimer); resetTimer = 0; } refreshAll(now); }
+  }
+
+  /* ---------- sheet ---------- */
+  function showErr(el, msg) { el.textContent = msg; el.hidden = false; }
+  function hideErr(el) { el.hidden = true; el.textContent = ''; }
+
+  function resetDel() {
+    delArmed = false;
+    if (delTimer) { clearTimeout(delTimer); delTimer = 0; }
+    if (els.delBoss) {
+      els.delBoss.textContent = '이 보스 삭제';
+      els.delBoss.classList.remove('confirming');
+    }
+  }
+  function showSheet(mode, title) {
+    els.sheetTitle.textContent = title;
+    els.editCooldown.hidden = mode !== 'editCooldown';
+    els.editDaily.hidden = mode !== 'editDaily';
+    els.addBody.hidden = mode !== 'add';
+    hideErr(els.dtErr);
+    hideErr(els.addErr);
+    resetDel();
+    els.layer.hidden = false;
+    document.body.classList.add('no-scroll');
+    try { els.sheet.focus({ preventScroll: true }); }
+    catch (e) { try { els.sheet.focus(); } catch (e2) {} }
+  }
+  function closeSheet() {
+    els.layer.hidden = true;
+    sheetBoss = null;
+    document.body.classList.remove('no-scroll');
+    resetDel();
+  }
+  function openEdit(boss) {
+    var now = Date.now();
+    sheetBoss = boss;
+    if (boss.def.kind === 'cooldown') {
+      var last = (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) ? boss.state.last : null;
+      els.dtInput.max = toLocalInput(now);
+      els.dtInput.value = toLocalInput(last !== null ? Math.min(last, now) : now);
+      showSheet('editCooldown', boss.def.name + ' · 마지막 입장 시각');
+    } else {
+      var today = kstDayKey(now);
+      var used = 0;
+      if (boss.state && boss.state.day === today) {
+        var u = Number(boss.state.used);
+        if (isFinite(u)) used = Math.max(0, Math.min(boss.def.limit, Math.floor(u)));
+      }
+      usedDraft = used;
+      els.usedMax.textContent = String(boss.def.limit);
+      renderUsed();
+      showSheet('editDaily', boss.def.name + ' · 오늘 사용 횟수');
+    }
+    els.customZone.hidden = !boss.custom;
+  }
+  function renderUsed() {
+    var limit = sheetBoss ? sheetBoss.def.limit : 1;
+    els.usedVal.textContent = String(usedDraft);
+    els.usedMinus.disabled = usedDraft <= 0;
+    els.usedPlus.disabled = usedDraft >= limit;
+  }
+  function setUsed(v) {
+    var limit = sheetBoss ? sheetBoss.def.limit : 1;
+    usedDraft = Math.max(0, Math.min(limit, v));
+    renderUsed();
+  }
+
+  function saveCooldownEdit() {
+    var boss = sheetBoss;
+    if (!boss) return;
+    var v = els.dtInput.value;
+    if (!v) { showErr(els.dtErr, '시각을 입력해 주세요.'); return; }
+    var t0 = new Date(v).getTime();
+    if (!isFinite(t0)) { showErr(els.dtErr, '시각을 올바르게 입력해 주세요.'); return; }
+    var now = Date.now();
+    var t = t0;
+    if (t > now) {
+      if (t - now > 60000) { showErr(els.dtErr, '지금보다 이전 시각만 넣을 수 있어요.'); return; }
+      t = now;
+    }
+    setBossState(boss, Object.assign({}, staticFields(boss), { last: t }));
+    closeSheet();
+    pulse(boss, now);
+  }
+  function saveDailyEdit() {
+    var boss = sheetBoss;
+    if (!boss) return;
+    var now = Date.now();
+    setBossState(boss, Object.assign({}, staticFields(boss), { day: kstDayKey(now), used: usedDraft }));
+    closeSheet();
+    pulse(boss, now);
+  }
+
+  /* ---------- add boss ---------- */
+  function setPressed(nodes, test) {
+    for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('aria-pressed', test(nodes[i]) ? 'true' : 'false');
+  }
+  function syncAddForm() {
+    els.addCooldownGrp.hidden = addKind !== 'cooldown';
+    els.addDailyGrp.hidden = addKind !== 'daily';
+    setPressed(els.kindSeg.querySelectorAll('[data-kind]'), function (b) { return b.getAttribute('data-kind') === addKind; });
+    setPressed(els.unitSeg.querySelectorAll('[data-unit]'), function (b) { return b.getAttribute('data-unit') === addUnit; });
+    setPressed(els.limitSeg.querySelectorAll('[data-limit]'), function (b) { return Number(b.getAttribute('data-limit')) === addLimit; });
+    var hv = String(els.addHours.value).trim();
+    setPressed(els.hoursQuick.querySelectorAll('[data-h]'), function (b) {
+      return b.getAttribute('data-h') === hv && b.getAttribute('data-unit') === addUnit;
+    });
+  }
+  function openAdd() {
+    sheetBoss = null;
+    addKind = 'cooldown'; addUnit = 'h'; addLimit = 1;
+    els.addName.value = '';
+    els.addHours.value = '24';
+    syncAddForm();
+    showSheet('add', '보스 추가');
+    els.customZone.hidden = true;
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      setTimeout(function () { try { els.addName.focus(); } catch (e) {} }, 90);
+    }
+  }
+  function saveAdd() {
+    var name = els.addName.value.trim().replace(/\s+/g, ' ');
+    if (!name) { showErr(els.addErr, '보스 이름을 입력해 주세요.'); try { els.addName.focus(); } catch (e) {} return; }
+    var kind, value;
+    if (addKind === 'cooldown') {
+      var raw = String(els.addHours.value).trim();
+      var n = Number(raw);
+      if (!raw || !isFinite(n) || Math.floor(n) !== n || n < 1) {
+        showErr(els.addErr, '쿨타임을 1 이상의 정수로 입력해 주세요.');
+        try { els.addHours.focus(); } catch (e) {}
+        return;
+      }
+      var hours = addUnit === 'd' ? n * 24 : n;
+      if (hours > 24 * 60) { showErr(els.addErr, '쿨타임은 최대 60일(1440시간)까지 넣을 수 있어요.'); return; }
+      kind = 'cooldown'; value = hours;
+    } else {
+      kind = 'daily'; value = addLimit;
+    }
+    var now = Date.now();
+    var suffix = now.toString(36) + Math.random().toString(36).slice(2, 6);
+    var key = CUSTOM_PREFIX + suffix;
+    var obj = { custom: true, name: name.slice(0, 24), kind: kind, created: now };
+    if (kind === 'cooldown') obj.hours = value; else obj.limit = value;
+    writeRaw(key, JSON.stringify(obj));
+    var boss = makeBoss(key, defFromCustom(obj), obj, true);
+    bosses.push(boss);
+    closeSheet();
+    buildList();
+    if (boss.refs) {
+      flash(boss.refs.tag);
+      try { boss.refs.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    }
+  }
+  function onDelBoss() {
+    var boss = sheetBoss;
+    if (!boss || !boss.custom) return;
+    if (!delArmed) {
+      delArmed = true;
+      els.delBoss.textContent = '한 번 더 누르면 삭제돼요';
+      els.delBoss.classList.add('confirming');
+      if (delTimer) clearTimeout(delTimer);
+      delTimer = setTimeout(resetDel, 4000);
+      return;
+    }
+    resetDel();
+    removeRaw(boss.key);
+    var key = boss.key;
+    bosses = bosses.filter(function (b) { return b.key !== key; });
+    if (pendingReset === key) pendingReset = null;
+    sheetBoss = null;
+    closeSheet();
+    buildList();
+  }
+
+  function onLayerClick(e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-close]')) { closeSheet(); return; }
+    var kindBtn = t.closest('#kindSeg [data-kind]');
+    if (kindBtn) { addKind = kindBtn.getAttribute('data-kind'); hideErr(els.addErr); syncAddForm(); return; }
+    var chip = t.closest('#hoursQuick [data-h]');
+    if (chip) { els.addHours.value = chip.getAttribute('data-h'); addUnit = chip.getAttribute('data-unit'); hideErr(els.addErr); syncAddForm(); return; }
+    var unitBtn = t.closest('#unitSeg [data-unit]');
+    if (unitBtn) { addUnit = unitBtn.getAttribute('data-unit'); syncAddForm(); return; }
+    var limBtn = t.closest('#limitSeg [data-limit]');
+    if (limBtn) { addLimit = Number(limBtn.getAttribute('data-limit')); syncAddForm(); return; }
+    var dtChip = t.closest('#dtQuick [data-min]');
+    if (dtChip) {
+      els.dtInput.value = toLocalInput(Date.now() - Number(dtChip.getAttribute('data-min')) * 60000);
+      hideErr(els.dtErr);
+      return;
+    }
+    if (t.closest('#dtSave')) { saveCooldownEdit(); return; }
+    if (t.closest('#usedSave')) { saveDailyEdit(); return; }
+    if (t.closest('#usedMinus')) { setUsed(usedDraft - 1); return; }
+    if (t.closest('#usedPlus')) { setUsed(usedDraft + 1); return; }
+    if (t.closest('#addSave')) { saveAdd(); return; }
+    if (t.closest('#delBoss')) { onDelBoss(); return; }
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    var ids = ['clock', 'addBtn', 'list', 'layer', 'sheet', 'sheetTitle', 'editCooldown', 'dtInput', 'dtQuick', 'dtErr', 'dtSave',
+      'editDaily', 'usedMinus', 'usedVal', 'usedPlus', 'usedMax', 'usedSave',
+      'addBody', 'addName', 'kindSeg', 'addCooldownGrp', 'addHours', 'unitSeg', 'hoursQuick', 'addDailyGrp', 'limitSeg', 'addErr', 'addSave',
+      'customZone', 'delBoss'];
+    for (var i = 0; i < ids.length; i++) els[ids[i]] = document.getElementById(ids[i]);
+
+    els.addBtn.addEventListener('click', openAdd);
+    els.list.addEventListener('click', onListClick);
+    els.layer.addEventListener('click', onLayerClick);
+    els.addHours.addEventListener('input', syncAddForm);
+    els.addName.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveAdd(); }
+    });
+    els.dtInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveCooldownEdit(); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !els.layer.hidden) closeSheet();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) refreshAll(Date.now());
+    });
+
+    loadBosses();
+    buildList();
+    refreshAll(Date.now());
+    setInterval(function () { refreshAll(Date.now()); }, 250);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
