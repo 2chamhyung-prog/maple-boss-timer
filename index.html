@@ -45,7 +45,7 @@ body{
   -webkit-tap-highlight-color: transparent;
 }
 body.no-scroll{ overflow:hidden; }
-button, input{ font: inherit; color: inherit; }
+button, input, textarea{ font: inherit; color: inherit; }
 button{ cursor:pointer; touch-action: manipulation; }
 h1, h2, p{ margin:0; }
 .glyph{ width:20px; height:20px; flex:none; fill:none; stroke: currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
@@ -58,7 +58,7 @@ h1, h2, p{ margin:0; }
 }
 .top{
   display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding: 2px 2px 14px;
+  padding: 2px 2px 12px;
 }
 .top-id{ min-width:0; }
 h1{
@@ -76,6 +76,22 @@ h1{
   transition: transform 120ms ease-out;
 }
 .add-btn:active{ transform: scale(.97); }
+
+.toolbar{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin: 0 0 12px;
+}
+.sort-seg{ flex:1 1 240px; min-width:0; }
+.sort-seg .seg-btn{ flex:1 1 0; min-width:0; padding: 0 6px; font-size:13px; }
+.tool-btn{
+  appearance:none; -webkit-appearance:none;
+  flex:none; min-height:44px; padding: 0 12px;
+  border:none; border-radius:12px;
+  background: var(--fill); color: var(--text);
+  font-size:13px; font-weight:600; white-space:nowrap;
+  transition: transform 120ms ease-out;
+}
+.tool-btn:active{ transform: scale(.97); }
 
 .list{
   display:grid;
@@ -121,8 +137,14 @@ h1{
 .slotcount{ font-size:22px; font-weight:800; letter-spacing:-0.02em; line-height:1.1; }
 .slotsub{ grid-column: 1 / -1; margin-top:1px; font-size:12.5px; color:var(--quiet); }
 
+.actions-col{ display:flex; flex-direction:column; gap:8px; margin-top:auto; padding-top: 10px; }
+.actions-main{ display:flex; }
+.actions-main .btn{ flex:1 1 auto; }
+.actions-sub{ display:flex; gap:8px; }
+.actions-sub .btn{ flex:1 1 0; padding: 0 6px; font-size:13.5px; }
+
 .actions{ display:flex; gap:8px; margin-top:auto; padding-top: 10px; }
-.actions.confirmrow{ align-items:center; }
+.actions.confirmrow{ align-items:center; margin-top:0; padding-top:10px; }
 .confirm-label{ flex:1 1 auto; min-width:0; font-size:13px; font-weight:600; color:var(--quiet); }
 
 .btn{
@@ -134,7 +156,6 @@ h1{
   transition: transform 120ms ease-out, opacity 120ms ease-out;
 }
 .actions .btn{ flex: 1 1 0; }
-.actions .btn.primary{ flex: 1.25 1 0; }
 .actions.confirmrow .btn{ flex: 0 0 auto; padding: 0 14px; }
 .btn.primary{ background: var(--key); color: var(--on-key); font-weight: 700; }
 .btn:active:not(:disabled){ transform: scale(.97); }
@@ -143,7 +164,7 @@ h1{
 .btn.danger{ color: var(--bad); font-weight: 700; }
 
 @media (hover:hover){
-  .btn:hover:not(:disabled), .add-btn:hover, .chip:hover, .seg-btn:hover, .step-btn:hover:not(:disabled), .link-danger:hover{ opacity: .88; }
+  .btn:hover:not(:disabled), .add-btn:hover, .chip:hover, .seg-btn:hover, .step-btn:hover:not(:disabled), .link-danger:hover, .tool-btn:hover, .link-btn:hover, .dt-clear:hover:not(:disabled), .hist-del:hover{ opacity: .88; }
   .actions .btn.primary:hover:not(:disabled){ opacity: .84; }
 }
 
@@ -196,6 +217,7 @@ h1{
 .icon-btn:active{ transform: scale(.94); }
 
 .field-label{ display:block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.opt{ font-weight:500; color: var(--faint); }
 .field{
   appearance:none; -webkit-appearance:none;
   display:block; width:100%; min-height:48px;
@@ -210,6 +232,20 @@ h1{
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
 input[type="number"]{ -moz-appearance: textfield; }
+textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-height:1.45; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; white-space: pre; overflow-x:auto; }
+
+.dt-row{ display:flex; gap:8px; align-items:stretch; }
+.dt-row .field{ flex:1 1 auto; width:auto; min-width:0; }
+.dt-clear{
+  appearance:none; -webkit-appearance:none;
+  flex:none; min-width:64px; min-height:48px; padding: 0 12px;
+  border:none; border-radius:12px;
+  background: var(--fill); color: var(--quiet);
+  font-size:14px; font-weight:600; white-space:nowrap;
+  transition: transform 120ms ease-out;
+}
+.dt-clear:disabled{ color: var(--faint); opacity:.5; }
+.dt-clear:active:not(:disabled){ transform: scale(.97); }
 
 .dur-row{ display:flex; gap:8px; align-items:stretch; }
 .dur-num{ flex:1 1 auto; width:auto; min-width:0; font-size:17px; font-weight:700; }
@@ -257,11 +293,28 @@ input[type="number"]{ -moz-appearance: textfield; }
 
 .hint{ margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: var(--quiet); }
 .err{ margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--bad); }
+.okmsg{ margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--ok); }
 
 .sheet-actions{ display:flex; gap:8px; margin-top:18px; }
 .sheet-actions .btn{ flex:1 1 0; min-height:48px; font-size:15px; }
 
+.hist{ list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; }
+.hist-row{ display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--fill); }
+.hist-row:last-child{ border-bottom:none; }
+.hist-time{ flex:1 1 auto; min-width:0; font-size:15px; font-weight:600; }
+.hist-tag{ flex:none; padding:3px 8px; border-radius:999px; background:var(--fill); color:var(--quiet); font-size:12px; font-weight:700; white-space:nowrap; }
+.hist-tag.is-edit{ color: var(--wait); }
+.hist-del{
+  appearance:none; -webkit-appearance:none;
+  flex:none; width:44px; height:44px; margin-right:-8px;
+  display:grid; place-items:center;
+  border:none; border-radius:999px; background:transparent; color:var(--quiet);
+}
+.hist-del:active{ transform: scale(.94); }
+.hist-empty{ margin-top:16px; padding: 16px 0; font-size:14px; color:var(--quiet); text-align:center; }
+
 .danger-zone{ display:flex; justify-content:center; margin-top:12px; }
+.custom-links{ display:flex; justify-content:center; margin-top:12px; }
 .link-danger{
   appearance:none; -webkit-appearance:none;
   border:none; background:transparent;
@@ -271,9 +324,28 @@ input[type="number"]{ -moz-appearance: textfield; }
 }
 .link-danger.confirming{ background: var(--fill); font-weight:700; }
 .link-danger:active{ transform: scale(.97); }
+.link-btn{
+  appearance:none; -webkit-appearance:none;
+  border:none; background:transparent;
+  color: var(--text); font-size:14px; font-weight:600;
+  min-height:44px; padding: 0 16px; border-radius:12px;
+  transition: transform 120ms ease-out;
+}
+.link-btn:active{ transform: scale(.97); }
+
+.toast{
+  position: fixed; left:50%; bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); z-index: 80;
+  max-width: calc(100vw - 32px);
+  padding: 12px 16px; border-radius: 14px;
+  background: var(--key); color: var(--on-key);
+  font-size: 14px; font-weight: 700;
+  box-shadow: var(--shadow);
+}
 
 .btn:focus-visible, .chip:focus-visible, .seg-btn:focus-visible, .add-btn:focus-visible,
-.icon-btn:focus-visible, .step-btn:focus-visible, .link-danger:focus-visible{
+.icon-btn:focus-visible, .step-btn:focus-visible, .link-danger:focus-visible,
+.tool-btn:focus-visible, .link-btn:focus-visible, .dt-clear:focus-visible, .hist-del:focus-visible{
   outline: 2px solid var(--key); outline-offset: 2px;
 }
 </style>
@@ -298,9 +370,18 @@ input[type="number"]{ -moz-appearance: textfield; }
     </button>
   </header>
 
+  <div class="toolbar">
+    <div class="seg seg-wide sort-seg" id="sortSeg" role="group" aria-label="정렬 방식">
+      <button type="button" class="seg-btn" data-sort="default" aria-pressed="true">기본 순</button>
+      <button type="button" class="seg-btn" data-sort="ready" aria-pressed="false">입장 가능 우선</button>
+      <button type="button" class="seg-btn" data-sort="remain" aria-pressed="false">남은 시간 순</button>
+    </div>
+    <button type="button" class="tool-btn" id="ioBtn">백업/복원</button>
+  </div>
+
   <main>
     <div class="list" id="list"></div>
-    <p class="foot">일일 보스 초기화는 매일 00:00(KST) 기준이에요. 기록은 이 브라우저에만 저장돼요.</p>
+    <p class="foot">일일 보스 초기화는 매일 00:00(KST) 기준이에요. 시각은 모두 한국시간(KST) 기준으로 저장·표시되고, 기록은 이 브라우저에만 저장돼요.</p>
     <noscript><p class="err">타이머를 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
   </main>
 </div>
@@ -317,23 +398,33 @@ input[type="number"]{ -moz-appearance: textfield; }
 
     <!-- 시간 수정: 쿨타임 보스 -->
     <div class="sheet-body" id="editCooldown" hidden>
-      <label class="field-label" for="dtInput">마지막 입장 시각</label>
-      <input type="datetime-local" id="dtInput" class="field">
-      <div class="quick" id="dtQuick">
-        <button type="button" class="chip" data-min="0">지금</button>
-        <button type="button" class="chip" data-min="10">10분 전</button>
-        <button type="button" class="chip" data-min="30">30분 전</button>
-        <button type="button" class="chip" data-min="60">1시간 전</button>
+      <div id="dtSingleGrp">
+        <label class="field-label" for="dtInput">마지막 입장 시각 <span class="opt">(한국시간)</span></label>
+        <input type="datetime-local" id="dtInput" class="field" autocomplete="off">
+        <div class="quick" id="dtQuick">
+          <button type="button" class="chip" data-min="0">지금</button>
+          <button type="button" class="chip" data-min="10">10분 전</button>
+          <button type="button" class="chip" data-min="30">30분 전</button>
+          <button type="button" class="chip" data-min="60">1시간 전</button>
+          <button type="button" class="chip" data-min="1440">어제 같은 시각</button>
+        </div>
+        <p class="hint">이미 들어갔던 시각을 넣으면 재입장 가능 시각을 다시 계산해요. 지금보다 이전 시각만 넣을 수 있어요.</p>
       </div>
-      <p class="hint">이미 들어갔던 시각을 넣으면 재입장 가능 시각을 다시 계산해요. 지금보다 이전 시각만 넣을 수 있어요.</p>
+      <div id="dtMultiGrp" hidden>
+        <div id="dtMulti"></div>
+        <p class="hint">회차마다 입장 시각을 따로 넣어요. 비워 두면 그 회차는 기록 없음으로 저장돼요. 지금보다 이전 시각만 넣을 수 있어요.</p>
+      </div>
       <p class="err" id="dtErr" hidden></p>
+      <div class="custom-links" id="customLinks" hidden>
+        <button type="button" class="link-btn" id="openCustomEdit">보스 설정 수정</button>
+      </div>
       <div class="sheet-actions">
         <button type="button" class="btn" data-close>취소</button>
         <button type="button" class="btn primary" id="dtSave">저장</button>
       </div>
     </div>
 
-    <!-- 시간 수정: 일일 보스 (오늘 사용 횟수) -->
+    <!-- 시간 수정: 일일 보스 (오늘 사용 횟수 + 마지막 입장 시각) -->
     <div class="sheet-body" id="editDaily" hidden>
       <p class="field-label">오늘 사용한 횟수</p>
       <div class="stepper">
@@ -346,13 +437,25 @@ input[type="number"]{ -moz-appearance: textfield; }
         </button>
       </div>
       <p class="hint">매일 00:00(KST)에 <span id="usedMax">2</span>회로 돌아가요. 오늘 들어간 횟수만큼 맞춰 두면 돼요.</p>
+
+      <label class="field-label" for="dailyLastInput">마지막 입장 시각 <span class="opt">(선택 · 한국시간)</span></label>
+      <div class="dt-row">
+        <input type="datetime-local" id="dailyLastInput" class="field" autocomplete="off">
+        <button type="button" class="dt-clear" id="dailyLastClear">비우기</button>
+      </div>
+      <p class="hint">어제·오늘 입장 시각이 다르면 직접 고쳐요. 비워 두고 저장하면 입장 시각 기록만 지워져요.</p>
+
+      <p class="err" id="dailyErr" hidden></p>
+      <div class="custom-links" id="dailyCustomLinks" hidden>
+        <button type="button" class="link-btn" id="openCustomEditDaily">보스 설정 수정</button>
+      </div>
       <div class="sheet-actions">
         <button type="button" class="btn" data-close>취소</button>
         <button type="button" class="btn primary" id="usedSave">저장</button>
       </div>
     </div>
 
-    <!-- 보스 추가 -->
+    <!-- 보스 추가 / 커스텀 보스 설정 수정 -->
     <div class="sheet-body" id="addBody" hidden>
       <label class="field-label" for="addName">보스 이름</label>
       <input class="field" id="addName" type="text" maxlength="24" placeholder="예: 네오도쿄 보스" autocomplete="off" autocapitalize="off">
@@ -397,11 +500,42 @@ input[type="number"]{ -moz-appearance: textfield; }
       </div>
     </div>
 
+    <!-- 입장 기록 -->
+    <div class="sheet-body" id="histBody" hidden>
+      <p class="hint">입장·수정한 시각이 최신순으로 최대 50개까지 남아요. 초기화를 눌러도 이 기록은 그대로 남아요.</p>
+      <ul class="hist" id="histList" aria-label="입장 기록"></ul>
+      <p class="hist-empty" id="histEmpty" hidden>아직 입장 기록이 없어요.</p>
+      <div class="danger-zone" id="histClearZone" hidden>
+        <button type="button" class="link-danger" id="histClear">기록 비우기</button>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn" data-close>닫기</button>
+      </div>
+    </div>
+
+    <!-- 백업 / 복원 -->
+    <div class="sheet-body" id="ioBody" hidden>
+      <p class="hint">아래 JSON 전체를 복사해 두면 다른 기기에서 붙여넣어 그대로 되살릴 수 있어요. 보스·입장 기록 데이터만 담겨요.</p>
+      <label class="field-label" for="ioText">백업 JSON</label>
+      <textarea class="field" id="ioText" rows="8" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="여기에 복사한 백업 JSON을 붙여넣으세요"></textarea>
+      <p class="err" id="ioErr" hidden></p>
+      <p class="okmsg" id="ioMsg" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn" id="ioCopy">전체 복사</button>
+        <button type="button" class="btn primary" id="ioRestore">복원</button>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn" data-close>닫기</button>
+      </div>
+    </div>
+
     <div class="danger-zone" id="customZone" hidden>
       <button type="button" class="link-danger" id="delBoss">이 보스 삭제</button>
     </div>
   </section>
 </div>
+
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 (function () {
@@ -412,6 +546,9 @@ input[type="number"]{ -moz-appearance: textfield; }
   var DAY_MS = 86400000;
   var KEY_PREFIX = 'ml_boss_';
   var CUSTOM_PREFIX = 'ml_boss_custom_';
+  var HIST_PREFIX = 'ml_boss_hist_';
+  var SORT_KEY = 'ml_boss_sort';
+  var HIST_MAX = 50;
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -425,6 +562,9 @@ input[type="number"]{ -moz-appearance: textfield; }
   function kstDayKey(ms) {
     var p = kstParts(ms);
     return p.y + '-' + pad2(p.mo) + '-' + pad2(p.d);
+  }
+  function kstDayNum(ms) {
+    return Math.floor((ms + KST) / DAY_MS);
   }
   function nextKstMidnight(ms) {
     return (Math.floor((ms + KST) / DAY_MS) + 1) * DAY_MS - KST;
@@ -440,27 +580,51 @@ input[type="number"]{ -moz-appearance: textfield; }
     }
     return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
   }
-  function fmtNext(ts, now) {
-    var p = kstParts(ts), n = kstParts(now);
-    var hm = pad2(p.h) + ':' + pad2(p.mi);
-    var diff = Math.round((Date.UTC(p.y, p.mo - 1, p.d) - Date.UTC(n.y, n.mo - 1, n.d)) / DAY_MS);
-    if (diff <= 0) return '오늘 ' + hm;
-    if (diff === 1) return '내일 ' + hm;
-    return p.mo + '.' + p.d + ' ' + hm;
-  }
   function fmtStamp(ms) {
     var p = kstParts(ms);
     return pad2(p.mo) + '.' + pad2(p.d) + ' ' + pad2(p.h) + ':' + pad2(p.mi);
+  }
+  function fmtHist(ms) {
+    var p = kstParts(ms);
+    var wd = ['일', '월', '화', '수', '목', '금', '토'][p.wd];
+    return pad2(p.mo) + '.' + pad2(p.d) + ' (' + wd + ') ' + pad2(p.h) + ':' + pad2(p.mi);
   }
   function fmtClock(now) {
     var p = kstParts(now);
     var wd = ['일', '월', '화', '수', '목', '금', '토'][p.wd];
     return p.mo + '월 ' + p.d + '일 (' + wd + ') ' + pad2(p.h) + ':' + pad2(p.mi) + ':' + pad2(p.s);
   }
-  function toLocalInput(ms) {
-    var d = new Date(ms);
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
-      'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+
+  /* KST datetime-local string: device timezone does not matter */
+  function toKstInput(ms) {
+    var p = kstParts(ms);
+    return p.y + '-' + pad2(p.mo) + '-' + pad2(p.d) + 'T' + pad2(p.h) + ':' + pad2(p.mi);
+  }
+  /* Parse a datetime-local value explicitly as KST (no Date-string reliance). */
+  function parseKstInput(v) {
+    if (typeof v !== 'string') return NaN;
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?(?:Z)?$/.exec(v.trim());
+    if (!m) return NaN;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var h = m[4] ? +m[4] : 0, mi = m[5] ? +m[5] : 0, s = m[6] ? +m[6] : 0;
+    if (y < 2000 || y > 2100) return NaN;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return NaN;
+    var utc = Date.UTC(y, mo - 1, d, h, mi, s);
+    var chk = new Date(utc);
+    if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== mo - 1 || chk.getUTCDate() !== d ||
+        chk.getUTCHours() !== h || chk.getUTCMinutes() !== mi || chk.getUTCSeconds() !== s) return NaN;
+    return utc - KST;
+  }
+  /* Validate a pair input value against "now": must be in the past (60s tolerance). */
+  function pastTimeFromInput(raw, now) {
+    if (raw === null || raw === undefined || !String(raw).trim()) {
+      return { ok: false, msg: '시각을 입력해 주세요.' };
+    }
+    var t = parseKstInput(raw);
+    if (!isFinite(t)) return { ok: false, msg: '시각을 올바르게 읽지 못했어요. 날짜·시각을 다시 골라 주세요.' };
+    if (t - now > 60000) return { ok: false, msg: '지금보다 이전 시각만 넣을 수 있어요.' };
+    if (t > now) t = now;
+    return { ok: true, t: t };
   }
 
   /* ---------- storage (localStorage mirrors to memory only if the browser blocks it) ---------- */
@@ -509,7 +673,7 @@ input[type="number"]{ -moz-appearance: textfield; }
     } catch (e) { return null; }
   }
 
-  /* ---------- boss definitions ---------- */
+  /* ---------- boss definitions (기본 보스 목록은 그대로) ---------- */
   var BUILTINS = [
     { id: 'papulatus', name: '파풀라투스', kind: 'cooldown', hours: 24,  caption: '입장 기준 24시간 쿨타임' },
     { id: 'pianus',    name: '피아누스',   kind: 'cooldown', hours: 168, caption: '붕어 · 비늘 수령 기준 7일(168시간) 쿨타임' },
@@ -546,12 +710,21 @@ input[type="number"]{ -moz-appearance: textfield; }
   var pendingReset = null;
   var resetTimer = 0;
   var sheetBoss = null;
+  var histBoss = null;
+  var formEditBoss = null;
   var usedDraft = 0;
   var addKind = 'cooldown';
   var addUnit = 'h';
   var addLimit = 1;
   var delArmed = false;
   var delTimer = 0;
+  var histClearArmed = false;
+  var histClearTimer = 0;
+  var ioArmed = false;
+  var ioTimer = 0;
+  var toastTimer = 0;
+  var sortMode = 'default';
+  var appliedOrder = '';
   var lastClock = '';
   var els = {};
 
@@ -597,6 +770,69 @@ input[type="number"]{ -moz-appearance: textfield; }
     for (i = 0; i < found.length; i++) {
       bosses.push(makeBoss(found[i].key, defFromCustom(found[i].obj), found[i].obj, true));
     }
+    appliedOrder = '';
+  }
+
+  /* ---------- entry history (ml_boss_hist_<id>) ---------- */
+  function histKey(boss) { return HIST_PREFIX + boss.key.slice(KEY_PREFIX.length); }
+  function histNorm(arr) {
+    var list = [];
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i];
+      if (!it || typeof it !== 'object') continue;
+      var ts = Number(it.ts);
+      if (!isFinite(ts) || ts <= 0) continue;
+      var tag = (typeof it.tag === 'string' && it.tag) ? it.tag.slice(0, 16) : '입장';
+      list.push({ ts: Math.round(ts), tag: tag });
+    }
+    list.sort(function (a, b) { return b.ts - a.ts; });
+    var out = [], prev = null;
+    for (var j = 0; j < list.length; j++) {
+      if (prev !== null && list[j].ts === prev) continue;
+      out.push(list[j]);
+      prev = list[j].ts;
+      if (out.length >= HIST_MAX) break;
+    }
+    return out;
+  }
+  function histRead(boss) {
+    var raw = readJson(histKey(boss));
+    if (Object.prototype.toString.call(raw) !== '[object Array]') return [];
+    return histNorm(raw);
+  }
+  function histWrite(boss, arr) {
+    writeRaw(histKey(boss), JSON.stringify(histNorm(arr || [])));
+  }
+  function histAdd(boss, ts, tag) {
+    var arr = histRead(boss);
+    ts = Math.round(ts);
+    var hit = null;
+    for (var i = 0; i < arr.length; i++) if (arr[i].ts === ts) { hit = arr[i]; break; }
+    if (hit) hit.tag = tag; else arr.push({ ts: ts, tag: tag });
+    histWrite(boss, arr);
+  }
+  function histReplace(boss, oldTs, newTs, tag) {
+    oldTs = Math.round(oldTs); newTs = Math.round(newTs);
+    var arr = histRead(boss);
+    var hit = null;
+    for (var i = 0; i < arr.length; i++) if (arr[i].ts === oldTs) { hit = arr[i]; break; }
+    if (hit) {
+      hit.ts = newTs; hit.tag = tag;
+      histWrite(boss, arr);
+    } else {
+      histAdd(boss, newTs, tag);
+    }
+  }
+  function histSeed(boss) {
+    var out = [];
+    if (boss.def.kind === 'cooldown') {
+      var lasts = cooldownLasts(boss, boss.state);
+      var multi = (boss.def.slots || 1) > 1;
+      for (var i = 0; i < lasts.length; i++) out.push({ ts: lasts[i], tag: multi ? (i + 1) + '회차' : '입장' });
+    } else if (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) {
+      out.push({ ts: boss.state.last, tag: '입장' });
+    }
+    return out;
   }
 
   /* ---------- status ---------- */
@@ -707,11 +943,16 @@ input[type="number"]{ -moz-appearance: textfield; }
       detail.appendChild(slotBox);
     }
 
-    var actions = document.createElement('div'); actions.className = 'actions';
+    var actions = document.createElement('div'); actions.className = 'actions-col';
+    var enterRow = document.createElement('div'); enterRow.className = 'actions-main';
     var bEnter = mkBtn('primary', 'enter', '지금 입장');
+    enterRow.appendChild(bEnter);
+    var subRow = document.createElement('div'); subRow.className = 'actions-sub';
     var bEdit = mkBtn('', 'edit', '시간 수정');
     var bReset = mkBtn('', 'reset', '초기화');
-    actions.appendChild(bEnter); actions.appendChild(bEdit); actions.appendChild(bReset);
+    var bHist = mkBtn('', 'hist', '기록');
+    subRow.appendChild(bEdit); subRow.appendChild(bReset); subRow.appendChild(bHist);
+    actions.appendChild(enterRow); actions.appendChild(subRow);
 
     var confirmRow = document.createElement('div'); confirmRow.className = 'actions confirmrow'; confirmRow.hidden = true;
     var cLabel = document.createElement('span'); cLabel.className = 'confirm-label'; cLabel.textContent = '기록을 지울까요?';
@@ -723,7 +964,7 @@ input[type="number"]{ -moz-appearance: textfield; }
     boss.refs = {
       el: el, tag: tag, tagText: tagText, detail: detail, count: count, sub: sub,
       slotBox: slotBox, slotRows: slotRows,
-      actions: actions, confirmRow: confirmRow, bEnter: bEnter, bEdit: bEdit, bReset: bReset
+      actions: actions, confirmRow: confirmRow, bEnter: bEnter, bEdit: bEdit, bReset: bReset, bHist: bHist
     };
     boss.cache = {};
     return el;
@@ -790,7 +1031,11 @@ input[type="number"]{ -moz-appearance: textfield; }
         if (wait) countTxt = fmtRemain(st.remain);
         else countTxt = '오늘 ' + st.used + '/' + def.limit + '회 사용';
         var parts = [];
-        if (st.last !== null && st.last !== undefined) parts.push('입장 ' + fmtStamp(st.last));
+        if (st.last !== null && st.last !== undefined) {
+          var dd = kstDayNum(now) - kstDayNum(st.last);
+          var pre = dd <= 0 ? '입장 ' : (dd === 1 ? '어제 입장 ' : dd + '일 전 입장 ');
+          parts.push(pre + fmtStamp(st.last));
+        }
         if (wait) parts.push('가능 ' + fmtStamp(st.next));
         else if (st.used > 0) parts.push('지금 입장 가능 · ' + st.left + '회 남음');
         else parts.push('오늘 ' + def.limit + '회 입장 가능');
@@ -812,15 +1057,75 @@ input[type="number"]{ -moz-appearance: textfield; }
     }
   }
 
+  /* ---------- sorting ---------- */
+  function loadSort() {
+    var v = readRaw(SORT_KEY);
+    sortMode = (v === 'ready' || v === 'remain') ? v : 'default';
+    appliedOrder = '';
+    syncSortSeg();
+  }
+  function syncSortSeg() {
+    if (!els.sortSeg) return;
+    var btns = els.sortSeg.querySelectorAll('[data-sort]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-sort') === sortMode ? 'true' : 'false');
+    }
+  }
+  function bossRemainMs(boss, now) {
+    var st = getStatus(boss, now);
+    if (st.ready) return 0;
+    if (st.slots && st.slots.length) {
+      var m = Infinity;
+      for (var i = 0; i < st.slots.length; i++) {
+        var row = st.slots[i];
+        if (!row.ready && row.remain > 0 && row.remain < m) m = row.remain;
+      }
+      return isFinite(m) ? m : 0;
+    }
+    return st.remain > 0 ? st.remain : 0;
+  }
+  function orderedBosses(now) {
+    var arr = [];
+    for (var i = 0; i < bosses.length; i++) arr.push({ b: bosses[i], i: i });
+    if (sortMode === 'ready') {
+      arr.sort(function (x, y) {
+        var rx = getStatus(x.b, now).ready ? 0 : 1;
+        var ry = getStatus(y.b, now).ready ? 0 : 1;
+        return rx - ry || x.i - y.i;
+      });
+    } else if (sortMode === 'remain') {
+      arr.sort(function (x, y) {
+        return bossRemainMs(x.b, now) - bossRemainMs(y.b, now) || x.i - y.i;
+      });
+    }
+    var out = [];
+    for (var j = 0; j < arr.length; j++) out.push(arr[j].b);
+    return out;
+  }
+  function applyOrder(now) {
+    var want = orderedBosses(now);
+    var parts = [];
+    for (var i = 0; i < want.length; i++) parts.push(want[i].key);
+    var sig = parts.join('|');
+    if (sig === appliedOrder) return;
+    appliedOrder = sig;
+    for (var k = 0; k < want.length; k++) {
+      var r = want[k].refs;
+      if (r && r.el && r.el.parentNode === els.list) els.list.appendChild(r.el);
+    }
+  }
+
   function refreshAll(now) {
     if (now == null) now = Date.now();
     var s = fmtClock(now);
     if (s !== lastClock) { els.clock.textContent = s; lastClock = s; }
     for (var i = 0; i < bosses.length; i++) updateCard(bosses[i], now);
+    applyOrder(now);
   }
 
   function buildList() {
     els.list.textContent = '';
+    appliedOrder = '';
     for (var i = 0; i < bosses.length; i++) {
       var boss = bosses[i];
       var el = buildCardEl(boss);
@@ -850,19 +1155,24 @@ input[type="number"]{ -moz-appearance: textfield; }
     var st = getStatus(boss, now);
     if (!st.ready) return;
     if (boss.def.kind === 'cooldown') {
-      if ((boss.def.slots || 1) > 1) {
+      var slots = boss.def.slots || 1;
+      if (slots > 1) {
         var lasts = cooldownLasts(boss, boss.state);
+        var idx = Math.min(lasts.length, slots - 1);
         lasts.push(now);
-        while (lasts.length > boss.def.slots) lasts.shift();
+        while (lasts.length > slots) lasts.shift();
         setBossState(boss, Object.assign({}, staticFields(boss), { lasts: lasts }));
+        histAdd(boss, now, (idx + 1) + '회차 입장');
       } else {
         setBossState(boss, Object.assign({}, staticFields(boss), { last: now }));
+        histAdd(boss, now, '입장');
       }
     } else {
       var today = kstDayKey(now);
       var prev = (boss.state && boss.state.day === today) ? Math.floor(Number(boss.state.used) || 0) : 0;
       var used = Math.min(boss.def.limit, Math.max(0, prev) + 1);
       setBossState(boss, Object.assign({}, staticFields(boss), { day: today, used: used, last: now }));
+      histAdd(boss, now, '입장');
     }
     pulse(boss, now);
   }
@@ -876,6 +1186,7 @@ input[type="number"]{ -moz-appearance: textfield; }
     }, 5000);
     refreshAll(now);
   }
+  /* 초기화는 타이머만 지우고 입장 기록(ml_boss_hist_*)은 유지한다. */
   function doReset(boss, now) {
     if (boss.custom) setBossState(boss, staticFields(boss));
     else { removeRaw(boss.key); boss.state = null; }
@@ -900,14 +1211,27 @@ input[type="number"]{ -moz-appearance: textfield; }
     }
     if (act === 'enter') doEnter(boss, now);
     else if (act === 'edit') openEdit(boss);
+    else if (act === 'hist') openHistory(boss);
     else if (act === 'reset') askReset(boss, now);
     else if (act === 'resetOk') doReset(boss, now);
     else if (act === 'resetCancel') { pendingReset = null; if (resetTimer) { clearTimeout(resetTimer); resetTimer = 0; } refreshAll(now); }
   }
 
   /* ---------- sheet ---------- */
-  function showErr(el, msg) { el.textContent = msg; el.hidden = false; }
+  function showErr(el, msg) {
+    el.textContent = msg; el.hidden = false;
+    try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  }
   function hideErr(el) { el.hidden = true; el.textContent = ''; }
+  function showMsg(el, msg) { el.textContent = msg; el.hidden = false; }
+  function hideMsg(el) { el.hidden = true; el.textContent = ''; }
+  function showToast(msg) {
+    if (!els.toast) return;
+    els.toast.textContent = msg;
+    els.toast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.hidden = true; }, 2600);
+  }
 
   function resetDel() {
     delArmed = false;
@@ -917,14 +1241,31 @@ input[type="number"]{ -moz-appearance: textfield; }
       els.delBoss.classList.remove('confirming');
     }
   }
+  function resetHistClear() {
+    histClearArmed = false;
+    if (histClearTimer) { clearTimeout(histClearTimer); histClearTimer = 0; }
+    if (els.histClear) {
+      els.histClear.textContent = '기록 비우기';
+      els.histClear.classList.remove('confirming');
+    }
+  }
+  function resetIo() {
+    ioArmed = false;
+    if (ioTimer) { clearTimeout(ioTimer); ioTimer = 0; }
+    if (els.ioRestore) els.ioRestore.textContent = '복원';
+  }
   function showSheet(mode, title) {
     els.sheetTitle.textContent = title;
     els.editCooldown.hidden = mode !== 'editCooldown';
     els.editDaily.hidden = mode !== 'editDaily';
     els.addBody.hidden = mode !== 'add';
-    hideErr(els.dtErr);
-    hideErr(els.addErr);
-    resetDel();
+    els.histBody.hidden = mode !== 'hist';
+    els.ioBody.hidden = mode !== 'io';
+    hideErr(els.dtErr); hideErr(els.dailyErr); hideErr(els.addErr); hideErr(els.ioErr);
+    hideMsg(els.ioMsg);
+    resetDel(); resetHistClear(); resetIo();
+    els.customLinks.hidden = true;
+    els.customZone.hidden = true;
     els.layer.hidden = false;
     document.body.classList.add('no-scroll');
     try { els.sheet.focus({ preventScroll: true }); }
@@ -933,18 +1274,78 @@ input[type="number"]{ -moz-appearance: textfield; }
   function closeSheet() {
     els.layer.hidden = true;
     sheetBoss = null;
+    histBoss = null;
+    formEditBoss = null;
     document.body.classList.remove('no-scroll');
-    resetDel();
+    resetDel(); resetHistClear(); resetIo();
   }
+
+  /* ----- cooldown edit ----- */
+  function buildSlotInputs(slots, lasts) {
+    els.dtMulti.textContent = '';
+    els.dtSlotInputs = [];
+    els.dtSlotClears = [];
+    for (var i = 0; i < slots; i++) {
+      var id = 'dtSlot' + i;
+      var lab = document.createElement('label');
+      lab.className = 'field-label';
+      lab.setAttribute('for', id);
+      lab.textContent = (i + 1) + '회차 입장 시각 (한국시간)';
+      var row = document.createElement('div');
+      row.className = 'dt-row';
+      var inp = document.createElement('input');
+      inp.type = 'datetime-local';
+      inp.id = id;
+      inp.className = 'field';
+      inp.setAttribute('autocomplete', 'off');
+      if (lasts[i] !== undefined && lasts[i] !== null && isFinite(lasts[i])) inp.value = toKstInput(lasts[i]);
+      var clr = document.createElement('button');
+      clr.type = 'button';
+      clr.className = 'dt-clear';
+      clr.setAttribute('data-slot-clear', String(i));
+      clr.setAttribute('aria-label', (i + 1) + '회차 시각 비우기');
+      clr.textContent = '비우기';
+      clr.disabled = !inp.value;
+      (function () {
+        inp.addEventListener('input', function () { syncSlotClears(); hideErr(els.dtErr); });
+        inp.addEventListener('change', function () { syncSlotClears(); hideErr(els.dtErr); });
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveCooldownEdit(); } });
+      })();
+      row.appendChild(inp); row.appendChild(clr);
+      els.dtMulti.appendChild(lab); els.dtMulti.appendChild(row);
+      els.dtSlotInputs.push(inp);
+      els.dtSlotClears.push(clr);
+    }
+    syncSlotClears();
+  }
+  function syncSlotClears() {
+    if (!els.dtSlotClears) return;
+    for (var i = 0; i < els.dtSlotClears.length; i++) {
+      els.dtSlotClears[i].disabled = !els.dtSlotInputs[i].value;
+    }
+  }
+  function syncDailyClear() {
+    if (els.dailyLastClear) els.dailyLastClear.disabled = !els.dailyLastInput.value;
+  }
+
   function openEdit(boss) {
     var now = Date.now();
     sheetBoss = boss;
     if (boss.def.kind === 'cooldown') {
+      var slots = boss.def.slots || 1;
       var lasts = cooldownLasts(boss, boss.state);
-      var last = lasts.length ? lasts[lasts.length - 1] : null;
-      els.dtInput.max = toLocalInput(now);
-      els.dtInput.value = toLocalInput(last !== null ? Math.min(last, now) : now);
-      showSheet('editCooldown', boss.def.name + ((boss.def.slots || 1) > 1 ? ' · 최근 입장 시각' : ' · 마지막 입장 시각'));
+      if (slots > 1) {
+        buildSlotInputs(slots, lasts);
+        els.dtSingleGrp.hidden = true;
+        els.dtMultiGrp.hidden = false;
+        showSheet('editCooldown', boss.def.name + ' · 회차별 입장 시각');
+      } else {
+        var last = lasts.length ? lasts[lasts.length - 1] : null;
+        els.dtInput.value = toKstInput(last !== null ? Math.min(last, now) : now);
+        els.dtSingleGrp.hidden = false;
+        els.dtMultiGrp.hidden = true;
+        showSheet('editCooldown', boss.def.name + ' · 마지막 입장 시각');
+      }
     } else {
       var today = kstDayKey(now);
       var used = 0;
@@ -955,8 +1356,12 @@ input[type="number"]{ -moz-appearance: textfield; }
       usedDraft = used;
       els.usedMax.textContent = String(boss.def.limit);
       renderUsed();
-      showSheet('editDaily', boss.def.name + ' · 오늘 사용 횟수');
+      var dLast = (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) ? boss.state.last : null;
+      els.dailyLastInput.value = dLast !== null ? toKstInput(Math.min(dLast, now)) : '';
+      syncDailyClear();
+      showSheet('editDaily', boss.def.name + ' · 시간·횟수 수정');
     }
+    els.customLinks.hidden = !boss.custom;
     els.customZone.hidden = !boss.custom;
   }
   function renderUsed() {
@@ -971,43 +1376,126 @@ input[type="number"]{ -moz-appearance: textfield; }
     renderUsed();
   }
 
+  function syncCooldownHistory(boss, oldList, newList) {
+    var n = Math.max(oldList.length, newList.length);
+    for (var i = 0; i < n; i++) {
+      var o = oldList[i], v = newList[i];
+      var slotTag = (n > 1 ? (i + 1) + '회차 ' : '');
+      if (v !== undefined && o !== undefined) {
+        if (o !== v) histReplace(boss, o, v, slotTag + '수정');
+      } else if (v !== undefined) {
+        histAdd(boss, v, slotTag + '수정');
+      }
+    }
+  }
+
   function saveCooldownEdit() {
     var boss = sheetBoss;
     if (!boss) return;
-    var v = els.dtInput.value;
-    if (!v) { showErr(els.dtErr, '시각을 입력해 주세요.'); return; }
-    var t0 = new Date(v).getTime();
-    if (!isFinite(t0)) { showErr(els.dtErr, '시각을 올바르게 입력해 주세요.'); return; }
     var now = Date.now();
-    var t = t0;
-    if (t > now) {
-      if (t - now > 60000) { showErr(els.dtErr, '지금보다 이전 시각만 넣을 수 있어요.'); return; }
-      t = now;
-    }
-    if ((boss.def.slots || 1) > 1) {
-      var lasts = cooldownLasts(boss, boss.state);
-      if (lasts.length === 0) lasts.push(t);
-      else lasts[lasts.length - 1] = t;
-      lasts.sort(function (a, b) { return a - b; });
-      setBossState(boss, Object.assign({}, staticFields(boss), { lasts: lasts }));
+    var slots = boss.def.slots || 1;
+    var res, i;
+    if (slots > 1) {
+      var oldList = cooldownLasts(boss, boss.state);
+      var vals = [];
+      for (i = 0; i < els.dtSlotInputs.length; i++) {
+        var raw = els.dtSlotInputs[i].value;
+        if (!raw || !String(raw).trim()) continue;
+        res = pastTimeFromInput(raw, now);
+        if (!res.ok) { showErr(els.dtErr, (i + 1) + '회차: ' + res.msg); try { els.dtSlotInputs[i].focus(); } catch (e) {} return; }
+        vals.push(res.t);
+      }
+      vals.sort(function (a, b) { return a - b; });
+      if (vals.length === 0) {
+        if (boss.custom) setBossState(boss, staticFields(boss));
+        else { removeRaw(boss.key); boss.state = null; }
+      } else {
+        setBossState(boss, Object.assign({}, staticFields(boss), { lasts: vals }));
+      }
+      syncCooldownHistory(boss, oldList, vals);
     } else {
-      setBossState(boss, Object.assign({}, staticFields(boss), { last: t }));
+      res = pastTimeFromInput(els.dtInput.value, now);
+      if (!res.ok) { showErr(els.dtErr, res.msg); try { els.dtInput.focus(); } catch (e) {} return; }
+      var oldSingle = cooldownLasts(boss, boss.state);
+      setBossState(boss, Object.assign({}, staticFields(boss), { last: res.t }));
+      syncCooldownHistory(boss, oldSingle, [res.t]);
     }
-    closeSheet();
-    pulse(boss, now);
-  }
-  function saveDailyEdit() {
-    var boss = sheetBoss;
-    if (!boss) return;
-    var now = Date.now();
-    var keep = {};
-    if (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) keep.last = boss.state.last;
-    setBossState(boss, Object.assign({}, staticFields(boss), keep, { day: kstDayKey(now), used: usedDraft }));
     closeSheet();
     pulse(boss, now);
   }
 
-  /* ---------- add boss ---------- */
+  function saveDailyEdit() {
+    var boss = sheetBoss;
+    if (!boss) return;
+    var now = Date.now();
+    var oldLast = (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) ? boss.state.last : null;
+    var raw = els.dailyLastInput.value;
+    var newLast = null;
+    if (raw && String(raw).trim()) {
+      var res = pastTimeFromInput(raw, now);
+      if (!res.ok) { showErr(els.dailyErr, '마지막 입장 시각: ' + res.msg); try { els.dailyLastInput.focus(); } catch (e) {} return; }
+      newLast = res.t;
+    }
+    var keep = {};
+    if (newLast !== null) keep.last = newLast;
+    setBossState(boss, Object.assign({}, staticFields(boss), keep, { day: kstDayKey(now), used: usedDraft }));
+    if (newLast !== null) {
+      if (oldLast !== null && oldLast !== newLast) histReplace(boss, oldLast, newLast, '수정');
+      else if (oldLast === null) histAdd(boss, newLast, '수정');
+    }
+    closeSheet();
+    pulse(boss, now);
+  }
+
+  /* ----- history sheet ----- */
+  function histRow(item) {
+    var li = document.createElement('li');
+    li.className = 'hist-row';
+    var tm = document.createElement('span');
+    tm.className = 'hist-time';
+    tm.textContent = fmtHist(item.ts);
+    var tg = document.createElement('span');
+    tg.className = 'hist-tag' + (item.tag.indexOf('수정') >= 0 ? ' is-edit' : '');
+    tg.textContent = item.tag;
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'hist-del';
+    del.setAttribute('data-hist-del', String(item.ts));
+    del.setAttribute('aria-label', fmtHist(item.ts) + ' 기록 삭제');
+    del.innerHTML = '<svg class="glyph" aria-hidden="true"><use href="#i-x" xlink:href="#i-x"></use></svg>';
+    li.appendChild(tm); li.appendChild(tg); li.appendChild(del);
+    return li;
+  }
+  function renderHist() {
+    var list = histBoss ? histRead(histBoss) : [];
+    els.histList.textContent = '';
+    for (var i = 0; i < list.length; i++) els.histList.appendChild(histRow(list[i]));
+    els.histEmpty.hidden = list.length > 0;
+    els.histClearZone.hidden = list.length === 0;
+  }
+  function openHistory(boss) {
+    sheetBoss = null;
+    histBoss = boss;
+    if (readRaw(histKey(boss)) === null) histWrite(boss, histSeed(boss));
+    renderHist();
+    showSheet('hist', boss.def.name + ' · 입장 기록');
+  }
+  function onHistClear() {
+    if (!histBoss) return;
+    if (!histClearArmed) {
+      histClearArmed = true;
+      els.histClear.textContent = '한 번 더 누르면 지워져요';
+      els.histClear.classList.add('confirming');
+      if (histClearTimer) clearTimeout(histClearTimer);
+      histClearTimer = setTimeout(resetHistClear, 4000);
+      return;
+    }
+    resetHistClear();
+    histWrite(histBoss, []);
+    renderHist();
+  }
+
+  /* ----- add / custom boss edit ----- */
   function setPressed(nodes, test) {
     for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('aria-pressed', test(nodes[i]) ? 'true' : 'false');
   }
@@ -1024,15 +1512,36 @@ input[type="number"]{ -moz-appearance: textfield; }
   }
   function openAdd() {
     sheetBoss = null;
+    histBoss = null;
+    formEditBoss = null;
     addKind = 'cooldown'; addUnit = 'h'; addLimit = 1;
     els.addName.value = '';
     els.addHours.value = '24';
+    els.addSave.textContent = '추가';
     syncAddForm();
     showSheet('add', '보스 추가');
-    els.customZone.hidden = true;
     if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
       setTimeout(function () { try { els.addName.focus(); } catch (e) {} }, 90);
     }
+  }
+  function openCustomEdit(boss) {
+    if (!boss || !boss.custom) return;
+    sheetBoss = null;
+    histBoss = null;
+    formEditBoss = boss;
+    addKind = boss.def.kind;
+    addLimit = boss.def.limit || 1;
+    els.addName.value = boss.def.name;
+    if (boss.def.kind === 'cooldown') {
+      var h = boss.def.hours;
+      if (h % 24 === 0 && h >= 24) { addUnit = 'd'; els.addHours.value = String(h / 24); }
+      else { addUnit = 'h'; els.addHours.value = String(h); }
+    } else {
+      addUnit = 'h'; els.addHours.value = '24';
+    }
+    els.addSave.textContent = '저장';
+    syncAddForm();
+    showSheet('add', boss.def.name + ' · 보스 설정 수정');
   }
   function saveAdd() {
     var name = els.addName.value.trim().replace(/\s+/g, ' ');
@@ -1053,18 +1562,41 @@ input[type="number"]{ -moz-appearance: textfield; }
       kind = 'daily'; value = addLimit;
     }
     var now = Date.now();
+    if (formEditBoss) {
+      var boss = formEditBoss;
+      var prev = (boss.state && typeof boss.state === 'object') ? boss.state : {};
+      var obj = { custom: true, name: name.slice(0, 24), kind: kind, created: (Number(boss.def.created) || now) };
+      if (kind === 'cooldown') obj.hours = value; else obj.limit = value;
+      if (typeof prev.last === 'number' && isFinite(prev.last)) obj.last = prev.last;
+      if (kind === 'daily') {
+        if (typeof prev.day === 'string') obj.day = prev.day;
+        if (typeof prev.used === 'number' && isFinite(prev.used)) obj.used = prev.used;
+      }
+      formEditBoss = null;
+      boss.state = obj;
+      boss.def = defFromCustom(obj);
+      writeRaw(boss.key, JSON.stringify(obj));
+      closeSheet();
+      buildList();
+      if (boss.refs) {
+        flash(boss.refs.tag);
+        try { boss.refs.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      }
+      showToast('보스 설정을 저장했어요');
+      return;
+    }
     var suffix = now.toString(36) + Math.random().toString(36).slice(2, 6);
     var key = CUSTOM_PREFIX + suffix;
-    var obj = { custom: true, name: name.slice(0, 24), kind: kind, created: now };
-    if (kind === 'cooldown') obj.hours = value; else obj.limit = value;
-    writeRaw(key, JSON.stringify(obj));
-    var boss = makeBoss(key, defFromCustom(obj), obj, true);
-    bosses.push(boss);
+    var nobj = { custom: true, name: name.slice(0, 24), kind: kind, created: now };
+    if (kind === 'cooldown') nobj.hours = value; else nobj.limit = value;
+    writeRaw(key, JSON.stringify(nobj));
+    var nb = makeBoss(key, defFromCustom(nobj), nobj, true);
+    bosses.push(nb);
     closeSheet();
     buildList();
-    if (boss.refs) {
-      flash(boss.refs.tag);
-      try { boss.refs.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    if (nb.refs) {
+      flash(nb.refs.tag);
+      try { nb.refs.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
     }
   }
   function onDelBoss() {
@@ -1080,12 +1612,121 @@ input[type="number"]{ -moz-appearance: textfield; }
     }
     resetDel();
     removeRaw(boss.key);
+    removeRaw(histKey(boss));
     var key = boss.key;
     bosses = bosses.filter(function (b) { return b.key !== key; });
     if (pendingReset === key) pendingReset = null;
     sheetBoss = null;
     closeSheet();
     buildList();
+  }
+
+  /* ----- backup / restore ----- */
+  function buildExport() {
+    var data = {};
+    var keys = allKeys();
+    keys.sort();
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k.indexOf(KEY_PREFIX) !== 0) continue;
+      var raw = readRaw(k);
+      if (typeof raw !== 'string') continue;
+      if (k === SORT_KEY) { data[k] = raw; continue; }
+      var val;
+      try { val = JSON.parse(raw); } catch (e) { val = raw; }
+      data[k] = val;
+    }
+    return { app: 'mapleland-boss-timer', version: 1, exportedAt: new Date().toISOString(), data: data };
+  }
+  function readRestore(text) {
+    if (!text || !String(text).trim()) return { ok: false, msg: '복원할 JSON을 붙여넣어 주세요.' };
+    var obj;
+    try { obj = JSON.parse(text); }
+    catch (e) { return { ok: false, msg: 'JSON 형식이 올바르지 않아요. 백업 문장을 빠짐없이 붙여넣어 주세요.' }; }
+    if (!obj || typeof obj !== 'object' || Object.prototype.toString.call(obj) === '[object Array]') {
+      return { ok: false, msg: '백업 JSON이 아니에요. { … } 형태의 JSON을 붙여넣어 주세요.' };
+    }
+    var src = obj;
+    if (obj.data !== undefined) {
+      if (!obj.data || typeof obj.data !== 'object' || Object.prototype.toString.call(obj.data) === '[object Array]') {
+        return { ok: false, msg: 'data 항목 형식이 올바르지 않아요.' };
+      }
+      src = obj.data;
+    }
+    var out = {};
+    var nState = 0, nHist = 0;
+    var keys = Object.keys(src);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (!/^ml_boss_[A-Za-z0-9_]+$/.test(k)) continue;
+      var v = src[k];
+      var s;
+      if (typeof v === 'string') s = v;
+      else if (v && typeof v === 'object') s = JSON.stringify(v);
+      else continue;
+      if (s.length > 200000) return { ok: false, msg: '항목이 너무 커요: ' + k };
+      out[k] = s;
+      if (k === SORT_KEY) continue;
+      if (k.indexOf(HIST_PREFIX) === 0) nHist++; else nState++;
+    }
+    if (!Object.keys(out).length) return { ok: false, msg: '복원할 ml_boss_* 기록을 찾지 못했어요.' };
+    return { ok: true, data: out, summary: '보스 기록 ' + nState + '개 · 입장 기록 ' + nHist + '묶음' };
+  }
+  function applyRestore(data) {
+    var keys = allKeys();
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf(KEY_PREFIX) === 0) removeRaw(keys[i]);
+    }
+    for (var k in data) {
+      if (Object.prototype.hasOwnProperty.call(data, k)) writeRaw(k, data[k]);
+    }
+    pendingReset = null;
+    loadSort();
+    loadBosses();
+    buildList();
+    refreshAll(Date.now());
+    closeSheet();
+    showToast('백업을 복원했어요');
+  }
+  function openIo() {
+    sheetBoss = null;
+    histBoss = null;
+    formEditBoss = null;
+    els.ioText.value = JSON.stringify(buildExport(), null, 2);
+    showSheet('io', '백업 / 복원');
+  }
+  function copyBackup() {
+    hideErr(els.ioErr);
+    var text = els.ioText.value;
+    if (!text || !text.trim()) {
+      text = JSON.stringify(buildExport(), null, 2);
+      els.ioText.value = text;
+    }
+    var done = function () { showMsg(els.ioMsg, '복사했어요. 메모나 메시지에 붙여넣어 두세요.'); };
+    var fail = function () {
+      try { els.ioText.focus(); els.ioText.select(); els.ioText.setSelectionRange(0, els.ioText.value.length); } catch (e) {}
+      showMsg(els.ioMsg, '자동 복사가 안 됐어요. 전체 선택된 내용을 길게 눌러 복사해 주세요.');
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fail);
+      } else fail();
+    } catch (e) { fail(); }
+  }
+  function restoreBackup() {
+    hideMsg(els.ioMsg); hideErr(els.ioErr);
+    var r = readRestore(els.ioText.value);
+    if (!r.ok) { resetIo(); showErr(els.ioErr, r.msg); return; }
+    if (!ioArmed) {
+      ioArmed = true;
+      els.ioRestore.textContent = '한 번 더 누르면 복원';
+      showMsg(els.ioMsg, r.summary + ' · 지금 기록을 바꿔요. 한 번 더 누르면 복원해요.');
+      if (ioTimer) clearTimeout(ioTimer);
+      ioTimer = setTimeout(resetIo, 6000);
+      return;
+    }
+    resetIo();
+    applyRestore(r.data);
   }
 
   function onLayerClick(e) {
@@ -1102,29 +1743,73 @@ input[type="number"]{ -moz-appearance: textfield; }
     if (limBtn) { addLimit = Number(limBtn.getAttribute('data-limit')); syncAddForm(); return; }
     var dtChip = t.closest('#dtQuick [data-min]');
     if (dtChip) {
-      els.dtInput.value = toLocalInput(Date.now() - Number(dtChip.getAttribute('data-min')) * 60000);
+      els.dtInput.value = toKstInput(Date.now() - Number(dtChip.getAttribute('data-min')) * 60000);
       hideErr(els.dtErr);
       return;
     }
-    if (t.closest('#dtSave')) { saveCooldownEdit(); return; }
-    if (t.closest('#usedSave')) { saveDailyEdit(); return; }
+    var sClear = t.closest('[data-slot-clear]');
+    if (sClear) {
+      var si = Number(sClear.getAttribute('data-slot-clear'));
+      if (els.dtSlotInputs && els.dtSlotInputs[si]) {
+        els.dtSlotInputs[si].value = '';
+        syncSlotClears();
+        hideErr(els.dtErr);
+      }
+      return;
+    }
+    if (t.closest('#dailyLastClear')) {
+      els.dailyLastInput.value = '';
+      syncDailyClear();
+      hideErr(els.dailyErr);
+      return;
+    }
     if (t.closest('#usedMinus')) { setUsed(usedDraft - 1); return; }
     if (t.closest('#usedPlus')) { setUsed(usedDraft + 1); return; }
-    if (t.closest('#addSave')) { saveAdd(); return; }
+    if (t.closest('#openCustomEdit') || t.closest('#openCustomEditDaily')) { openCustomEdit(sheetBoss); return; }
     if (t.closest('#delBoss')) { onDelBoss(); return; }
+    var hDel = t.closest('[data-hist-del]');
+    if (hDel) {
+      if (!histBoss) return;
+      var hts = Number(hDel.getAttribute('data-hist-del'));
+      var arr = histRead(histBoss);
+      var next = [];
+      for (var hi = 0; hi < arr.length; hi++) if (arr[hi].ts !== hts) next.push(arr[hi]);
+      histWrite(histBoss, next);
+      renderHist();
+      return;
+    }
+    if (t.closest('#histClear')) { onHistClear(); return; }
+    if (t.closest('#ioCopy')) { copyBackup(); return; }
+    if (t.closest('#ioRestore')) { restoreBackup(); return; }
   }
 
   /* ---------- init ---------- */
   function init() {
-    var ids = ['clock', 'addBtn', 'list', 'layer', 'sheet', 'sheetTitle', 'editCooldown', 'dtInput', 'dtQuick', 'dtErr', 'dtSave',
-      'editDaily', 'usedMinus', 'usedVal', 'usedPlus', 'usedMax', 'usedSave',
+    var ids = ['clock', 'addBtn', 'list', 'layer', 'sheet', 'sheetTitle',
+      'editCooldown', 'dtSingleGrp', 'dtMultiGrp', 'dtMulti', 'dtInput', 'dtQuick', 'dtErr', 'dtSave', 'customLinks', 'openCustomEdit',
+      'editDaily', 'usedMinus', 'usedVal', 'usedPlus', 'usedMax', 'usedSave', 'dailyLastInput', 'dailyLastClear', 'dailyErr', 'dailyCustomLinks', 'openCustomEditDaily',
       'addBody', 'addName', 'kindSeg', 'addCooldownGrp', 'addHours', 'unitSeg', 'hoursQuick', 'addDailyGrp', 'limitSeg', 'addErr', 'addSave',
-      'customZone', 'delBoss'];
+      'histBody', 'histList', 'histEmpty', 'histClearZone', 'histClear',
+      'ioBody', 'ioText', 'ioErr', 'ioMsg', 'ioCopy', 'ioRestore',
+      'sortSeg', 'ioBtn', 'toast', 'customZone', 'delBoss'];
     for (var i = 0; i < ids.length; i++) els[ids[i]] = document.getElementById(ids[i]);
+    els.dtSlotInputs = [];
+    els.dtSlotClears = [];
 
     els.addBtn.addEventListener('click', openAdd);
+    els.ioBtn.addEventListener('click', openIo);
     els.list.addEventListener('click', onListClick);
     els.layer.addEventListener('click', onLayerClick);
+    els.sortSeg.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-sort]') : null;
+      if (!b) return;
+      var v = b.getAttribute('data-sort');
+      sortMode = (v === 'ready' || v === 'remain') ? v : 'default';
+      writeRaw(SORT_KEY, sortMode);
+      syncSortSeg();
+      appliedOrder = '';
+      refreshAll(Date.now());
+    });
     els.addHours.addEventListener('input', syncAddForm);
     els.addName.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); saveAdd(); }
@@ -1132,6 +1817,18 @@ input[type="number"]{ -moz-appearance: textfield; }
     els.dtInput.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); saveCooldownEdit(); }
     });
+    els.dtInput.addEventListener('input', function () { hideErr(els.dtErr); });
+    els.dtInput.addEventListener('change', function () { hideErr(els.dtErr); });
+    els.dailyLastInput.addEventListener('input', function () { syncDailyClear(); hideErr(els.dailyErr); });
+    els.dailyLastInput.addEventListener('change', function () { syncDailyClear(); hideErr(els.dailyErr); });
+    els.dailyLastInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveDailyEdit(); }
+    });
+    /* 저장 버튼은 직접 클릭 리스너로도 받는다 (iOS WebView/위임 누락 대비). */
+    els.dtSave.addEventListener('click', function (e) { e.preventDefault(); saveCooldownEdit(); });
+    els.usedSave.addEventListener('click', function (e) { e.preventDefault(); saveDailyEdit(); });
+    els.addSave.addEventListener('click', function (e) { e.preventDefault(); saveAdd(); });
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !els.layer.hidden) closeSheet();
     });
@@ -1139,6 +1836,7 @@ input[type="number"]{ -moz-appearance: textfield; }
       if (!document.hidden) refreshAll(Date.now());
     });
 
+    loadSort();
     loadBosses();
     buildList();
     refreshAll(Date.now());
