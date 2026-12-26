@@ -115,6 +115,11 @@ h1{
   font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;
 }
 .sub{ margin-top: 2px; font-size: 13px; color: var(--quiet); }
+.slots{ display:flex; flex-direction:column; gap:10px; }
+.slotrow{ display:grid; grid-template-columns: auto 1fr; column-gap:10px; align-items:baseline; }
+.slotlabel{ font-size:12.5px; font-weight:700; color:var(--quiet); white-space:nowrap; }
+.slotcount{ font-size:22px; font-weight:800; letter-spacing:-0.02em; line-height:1.1; }
+.slotsub{ grid-column: 1 / -1; margin-top:1px; font-size:12.5px; color:var(--quiet); }
 
 .actions{ display:flex; gap:8px; margin-top:auto; padding-top: 10px; }
 .actions.confirmrow{ align-items:center; }
@@ -143,7 +148,7 @@ h1{
 }
 
 @keyframes pop{ from{ opacity:.3; transform: translateY(4px); } to{ opacity:1; transform:none; } }
-.detail.flash .count{ animation: pop 200ms ease-out; }
+.detail.flash .count, .detail.flash .slotcount{ animation: pop 200ms ease-out; }
 .tag.flash{ animation: pop 200ms ease-out; }
 
 .foot{ margin: 16px 4px 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
@@ -443,6 +448,10 @@ input[type="number"]{ -moz-appearance: textfield; }
     if (diff === 1) return '내일 ' + hm;
     return p.mo + '.' + p.d + ' ' + hm;
   }
+  function fmtStamp(ms) {
+    var p = kstParts(ms);
+    return pad2(p.mo) + '.' + pad2(p.d) + ' ' + pad2(p.h) + ':' + pad2(p.mi);
+  }
   function fmtClock(now) {
     var p = kstParts(now);
     var wd = ['일', '월', '화', '수', '목', '금', '토'][p.wd];
@@ -506,6 +515,7 @@ input[type="number"]{ -moz-appearance: textfield; }
     { id: 'pianus',    name: '피아누스',   kind: 'cooldown', hours: 168, caption: '붕어 · 비늘 수령 기준 7일(168시간) 쿨타임' },
     { id: 'targa',     name: '타르가',     kind: 'cooldown', hours: 168, caption: '말레이시아 · 입장 기준 7일(168시간) 쿨타임' },
     { id: 'scarlion',  name: '스칼리온',   kind: 'cooldown', hours: 168, caption: '말레이시아 · 입장 기준 7일(168시간) 쿨타임' },
+    { id: 'crimsonpq', name: '크림슨우드 파퀘', kind: 'cooldown', hours: 168, slots: 2, caption: '주 2회 · 회차마다 입장 시각 기준 7일(168시간) 쿨타임' },
     { id: 'zakum',     name: '자쿰',       kind: 'daily', limit: 2, caption: '하루 2회 · 매일 00:00 초기화' },
     { id: 'horntail',  name: '혼테일',     kind: 'daily', limit: 2, caption: '하루 2회 · 매일 00:00 초기화' },
     { id: 'pinkbean',  name: '핑크빈',     kind: 'daily', limit: 1, caption: '하루 1회 · 매일 00:00 초기화' }
@@ -590,14 +600,53 @@ input[type="number"]{ -moz-appearance: textfield; }
   }
 
   /* ---------- status ---------- */
+  function cooldownLasts(boss, st) {
+    var slots = boss.def.slots || 1;
+    var out = [];
+    if (st) {
+      if (Object.prototype.toString.call(st.lasts) === '[object Array]') {
+        for (var i = 0; i < st.lasts.length; i++) {
+          var v = st.lasts[i];
+          if (typeof v === 'number' && isFinite(v)) out.push(v);
+        }
+      } else if (typeof st.last === 'number' && isFinite(st.last)) {
+        out.push(st.last);
+      }
+    }
+    out.sort(function (a, b) { return a - b; });
+    if (out.length > slots) out = out.slice(out.length - slots);
+    return out;
+  }
+
   function getStatus(boss, now) {
     var def = boss.def, st = boss.state;
     if (def.kind === 'cooldown') {
-      var last = (st && typeof st.last === 'number' && isFinite(st.last)) ? st.last : null;
-      if (last === null) return { ready: true, hasRecord: false };
-      var next = last + def.hours * 3600000;
-      if (now < next) return { ready: false, next: next, remain: next - now, hasRecord: true };
-      return { ready: true, hasRecord: true };
+      var slots = def.slots || 1;
+      var dur = def.hours * 3600000;
+      var lasts = cooldownLasts(boss, st);
+      var rows = [];
+      var active = 0;
+      for (var i = 0; i < slots; i++) {
+        if (i >= lasts.length) { rows.push({ last: null, next: null, remain: 0, ready: true }); continue; }
+        var last = lasts[i];
+        var next = last + dur;
+        if (now < next) {
+          active++;
+          rows.push({ last: last, next: next, remain: next - now, ready: false });
+        } else {
+          rows.push({ last: last, next: next, remain: 0, ready: true });
+        }
+      }
+      var readyCount = slots - active;
+      var status = { ready: readyCount > 0, hasRecord: lasts.length > 0, slots: rows, readyCount: readyCount };
+      if (slots === 1) {
+        var r0 = rows[0];
+        status.ready = r0.ready;
+        status.last = r0.last;
+        status.next = r0.next;
+        status.remain = r0.remain;
+      }
+      return status;
     }
     var today = kstDayKey(now);
     var used = 0;
@@ -605,10 +654,11 @@ input[type="number"]{ -moz-appearance: textfield; }
       var u = Number(st.used);
       if (isFinite(u)) used = Math.max(0, Math.min(def.limit, Math.floor(u)));
     }
+    var lastRec = (st && typeof st.last === 'number' && isFinite(st.last)) ? st.last : null;
     var left = def.limit - used;
-    if (left > 0) return { ready: true, left: left, hasRecord: used > 0 };
+    if (left > 0) return { ready: true, left: left, used: used, last: lastRec, hasRecord: (used > 0 || lastRec !== null) };
     var mid = nextKstMidnight(now);
-    return { ready: false, next: mid, remain: mid - now, left: 0, hasRecord: true };
+    return { ready: false, next: mid, remain: mid - now, left: 0, used: used, last: lastRec, hasRecord: true };
   }
 
   /* ---------- card DOM ---------- */
@@ -641,6 +691,22 @@ input[type="number"]{ -moz-appearance: textfield; }
     var sub = document.createElement('div'); sub.className = 'sub';
     detail.appendChild(count); detail.appendChild(sub);
 
+    var slotBox = null, slotRows = [];
+    var slotN = boss.def.slots || 1;
+    if (boss.def.kind === 'cooldown' && slotN > 1) {
+      slotBox = document.createElement('div'); slotBox.className = 'slots';
+      for (var si = 0; si < slotN; si++) {
+        var srow = document.createElement('div'); srow.className = 'slotrow';
+        var slab = document.createElement('span'); slab.className = 'slotlabel'; slab.textContent = (si + 1) + '회차';
+        var scnt = document.createElement('span'); scnt.className = 'slotcount';
+        var ssub = document.createElement('div'); ssub.className = 'slotsub';
+        srow.appendChild(slab); srow.appendChild(scnt); srow.appendChild(ssub);
+        slotBox.appendChild(srow);
+        slotRows.push({ row: srow, label: slab, count: scnt, sub: ssub });
+      }
+      detail.appendChild(slotBox);
+    }
+
     var actions = document.createElement('div'); actions.className = 'actions';
     var bEnter = mkBtn('primary', 'enter', '지금 입장');
     var bEdit = mkBtn('', 'edit', '시간 수정');
@@ -656,6 +722,7 @@ input[type="number"]{ -moz-appearance: textfield; }
     el.appendChild(head); el.appendChild(detail); el.appendChild(actions); el.appendChild(confirmRow);
     boss.refs = {
       el: el, tag: tag, tagText: tagText, detail: detail, count: count, sub: sub,
+      slotBox: slotBox, slotRows: slotRows,
       actions: actions, confirmRow: confirmRow, bEnter: bEnter, bEdit: bEdit, bReset: bReset
     };
     boss.cache = {};
@@ -667,11 +734,13 @@ input[type="number"]{ -moz-appearance: textfield; }
     if (!r) return;
     var c = boss.cache;
     var def = boss.def;
+    var slots = def.slots || 1;
     var st = getStatus(boss, now);
     var wait = !st.ready;
 
     var tagText = wait ? '대기 중' : '입장 가능';
     if (def.kind === 'daily') tagText += ' · ' + (st.ready ? st.left : 0) + '회 남음';
+    else if (slots > 1) tagText += ' · ' + (st.ready ? st.readyCount : 0) + '회 남음';
     if (c.tagText !== tagText) { r.tagText.textContent = tagText; c.tagText = tagText; }
 
     if (c.wait !== wait) {
@@ -680,15 +749,56 @@ input[type="number"]{ -moz-appearance: textfield; }
       c.wait = wait;
     }
 
-    if (c.hiddenDetail !== wait) { r.detail.hidden = !wait; c.hiddenDetail = wait; }
+    var showDetail = !!st.hasRecord;
+    if (c.hiddenDetail !== showDetail) { r.detail.hidden = !showDetail; c.hiddenDetail = showDetail; }
 
-    var countTxt = '', subTxt = '';
-    if (wait) {
-      countTxt = fmtRemain(st.remain);
-      subTxt = '재입장 ' + fmtNext(st.next, now);
+    if (def.kind === 'cooldown' && slots > 1) {
+      if (c.multi !== true) {
+        r.count.hidden = true; r.sub.hidden = true;
+        if (r.slotBox) r.slotBox.hidden = false;
+        c.multi = true;
+      }
+      if (showDetail && r.slotRows) {
+        for (var i = 0; i < r.slotRows.length; i++) {
+          var rowEls = r.slotRows[i];
+          var row = st.slots[i] || { last: null };
+          var sc, ss;
+          if (row.last === null || row.last === undefined) {
+            sc = '입장 가능';
+            ss = '아직 기록 없음';
+          } else {
+            sc = row.ready ? '00:00:00' : fmtRemain(row.remain);
+            ss = '입장 ' + fmtStamp(row.last) + ' · 가능 ' + fmtStamp(row.next);
+          }
+          if (c['sc' + i] !== sc) { rowEls.count.textContent = sc; c['sc' + i] = sc; }
+          if (c['ss' + i] !== ss) { rowEls.sub.textContent = ss; c['ss' + i] = ss; }
+        }
+      }
+    } else {
+      if (c.multi !== false) {
+        r.count.hidden = false; r.sub.hidden = false;
+        if (r.slotBox) r.slotBox.hidden = true;
+        c.multi = false;
+      }
+      var countTxt = '', subTxt = '';
+      if (def.kind === 'cooldown') {
+        if (st.hasRecord) {
+          countTxt = wait ? fmtRemain(st.remain) : '00:00:00';
+          subTxt = '입장 ' + fmtStamp(st.last) + ' · 가능 ' + fmtStamp(st.next);
+        }
+      } else if (st.hasRecord) {
+        if (wait) countTxt = fmtRemain(st.remain);
+        else countTxt = '오늘 ' + st.used + '/' + def.limit + '회 사용';
+        var parts = [];
+        if (st.last !== null && st.last !== undefined) parts.push('입장 ' + fmtStamp(st.last));
+        if (wait) parts.push('가능 ' + fmtStamp(st.next));
+        else if (st.used > 0) parts.push('지금 입장 가능 · ' + st.left + '회 남음');
+        else parts.push('오늘 ' + def.limit + '회 입장 가능');
+        subTxt = parts.join(' · ');
+      }
+      if (c.count !== countTxt) { r.count.textContent = countTxt; c.count = countTxt; }
+      if (c.sub !== subTxt) { r.sub.textContent = subTxt; c.sub = subTxt; }
     }
-    if (c.count !== countTxt) { r.count.textContent = countTxt; c.count = countTxt; }
-    if (c.sub !== subTxt) { r.sub.textContent = subTxt; c.sub = subTxt; }
 
     if (r.bEnter.disabled !== wait) r.bEnter.disabled = wait;
     var resetDis = !st.hasRecord;
@@ -740,12 +850,19 @@ input[type="number"]{ -moz-appearance: textfield; }
     var st = getStatus(boss, now);
     if (!st.ready) return;
     if (boss.def.kind === 'cooldown') {
-      setBossState(boss, Object.assign({}, staticFields(boss), { last: now }));
+      if ((boss.def.slots || 1) > 1) {
+        var lasts = cooldownLasts(boss, boss.state);
+        lasts.push(now);
+        while (lasts.length > boss.def.slots) lasts.shift();
+        setBossState(boss, Object.assign({}, staticFields(boss), { lasts: lasts }));
+      } else {
+        setBossState(boss, Object.assign({}, staticFields(boss), { last: now }));
+      }
     } else {
       var today = kstDayKey(now);
       var prev = (boss.state && boss.state.day === today) ? Math.floor(Number(boss.state.used) || 0) : 0;
       var used = Math.min(boss.def.limit, Math.max(0, prev) + 1);
-      setBossState(boss, Object.assign({}, staticFields(boss), { day: today, used: used }));
+      setBossState(boss, Object.assign({}, staticFields(boss), { day: today, used: used, last: now }));
     }
     pulse(boss, now);
   }
@@ -823,10 +940,11 @@ input[type="number"]{ -moz-appearance: textfield; }
     var now = Date.now();
     sheetBoss = boss;
     if (boss.def.kind === 'cooldown') {
-      var last = (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) ? boss.state.last : null;
+      var lasts = cooldownLasts(boss, boss.state);
+      var last = lasts.length ? lasts[lasts.length - 1] : null;
       els.dtInput.max = toLocalInput(now);
       els.dtInput.value = toLocalInput(last !== null ? Math.min(last, now) : now);
-      showSheet('editCooldown', boss.def.name + ' · 마지막 입장 시각');
+      showSheet('editCooldown', boss.def.name + ((boss.def.slots || 1) > 1 ? ' · 최근 입장 시각' : ' · 마지막 입장 시각'));
     } else {
       var today = kstDayKey(now);
       var used = 0;
@@ -866,7 +984,15 @@ input[type="number"]{ -moz-appearance: textfield; }
       if (t - now > 60000) { showErr(els.dtErr, '지금보다 이전 시각만 넣을 수 있어요.'); return; }
       t = now;
     }
-    setBossState(boss, Object.assign({}, staticFields(boss), { last: t }));
+    if ((boss.def.slots || 1) > 1) {
+      var lasts = cooldownLasts(boss, boss.state);
+      if (lasts.length === 0) lasts.push(t);
+      else lasts[lasts.length - 1] = t;
+      lasts.sort(function (a, b) { return a - b; });
+      setBossState(boss, Object.assign({}, staticFields(boss), { lasts: lasts }));
+    } else {
+      setBossState(boss, Object.assign({}, staticFields(boss), { last: t }));
+    }
     closeSheet();
     pulse(boss, now);
   }
@@ -874,7 +1000,9 @@ input[type="number"]{ -moz-appearance: textfield; }
     var boss = sheetBoss;
     if (!boss) return;
     var now = Date.now();
-    setBossState(boss, Object.assign({}, staticFields(boss), { day: kstDayKey(now), used: usedDraft }));
+    var keep = {};
+    if (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) keep.last = boss.state.last;
+    setBossState(boss, Object.assign({}, staticFields(boss), keep, { day: kstDayKey(now), used: usedDraft }));
     closeSheet();
     pulse(boss, now);
   }
