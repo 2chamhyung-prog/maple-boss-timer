@@ -1265,6 +1265,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
     hideMsg(els.ioMsg);
     resetDel(); resetHistClear(); resetIo();
     els.customLinks.hidden = true;
+    els.dailyCustomLinks.hidden = true;
     els.customZone.hidden = true;
     els.layer.hidden = false;
     document.body.classList.add('no-scroll');
@@ -1361,7 +1362,10 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
       syncDailyClear();
       showSheet('editDaily', boss.def.name + ' · 시간·횟수 수정');
     }
-    els.customLinks.hidden = !boss.custom;
+    var isCustomCD = !!boss.custom && boss.def.kind === 'cooldown';
+    var isCustomDaily = !!boss.custom && boss.def.kind === 'daily';
+    els.customLinks.hidden = !isCustomCD;
+    els.dailyCustomLinks.hidden = !isCustomDaily;
     els.customZone.hidden = !boss.custom;
   }
   function renderUsed() {
