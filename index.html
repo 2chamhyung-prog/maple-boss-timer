@@ -414,6 +414,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
         <div id="dtMulti"></div>
         <p class="hint">회차마다 입장 시각을 따로 넣어요. 비워 두면 그 회차는 기록 없음으로 저장돼요. 지금보다 이전 시각만 넣을 수 있어요.</p>
       </div>
+      <p class="hint" id="dtAccumHint">다른 날이나 1시간 이상 차이 나는 시각은 이전 기록을 지우지 않고 기록에 새로 쌓여요.</p>
       <p class="err" id="dtErr" hidden></p>
       <div class="custom-links" id="customLinks" hidden>
         <button type="button" class="link-btn" id="openCustomEdit">보스 설정 수정</button>
@@ -444,6 +445,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
         <button type="button" class="dt-clear" id="dailyLastClear">비우기</button>
       </div>
       <p class="hint">어제·오늘 입장 시각이 다르면 직접 고쳐요. 비워 두고 저장하면 입장 시각 기록만 지워져요.</p>
+      <p class="hint">다른 날이나 1시간 이상 차이 나는 시각은 이전 기록을 지우지 않고 기록에 새로 쌓여요.</p>
 
       <p class="err" id="dailyErr" hidden></p>
       <div class="custom-links" id="dailyCustomLinks" hidden>
@@ -502,7 +504,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
 
     <!-- 입장 기록 -->
     <div class="sheet-body" id="histBody" hidden>
-      <p class="hint">입장·수정한 시각이 최신순으로 최대 50개까지 남아요. 초기화를 눌러도 이 기록은 그대로 남아요.</p>
+      <p class="hint">입장·수정한 시각이 최신순으로 최대 100개까지 남아요. 초기화를 눌러도 이 기록은 그대로 남아요.</p>
       <ul class="hist" id="histList" aria-label="입장 기록"></ul>
       <p class="hist-empty" id="histEmpty" hidden>아직 입장 기록이 없어요.</p>
       <div class="danger-zone" id="histClearZone" hidden>
@@ -548,7 +550,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
   var CUSTOM_PREFIX = 'ml_boss_custom_';
   var HIST_PREFIX = 'ml_boss_hist_';
   var SORT_KEY = 'ml_boss_sort';
-  var HIST_MAX = 50;
+  var HIST_MAX = 100;
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -833,6 +835,14 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
       out.push({ ts: boss.state.last, tag: '입장' });
     }
     return out;
+  }
+  /* 기록함이 아직 없는 구버전 사용자도 수정 전 기존 기록이 사라지지 않게 먼저 채운다. */
+  function ensureHistSeeded(boss) {
+    if (readRaw(histKey(boss)) === null) histWrite(boss, histSeed(boss));
+  }
+  /* 다른 날이거나 1시간 이상 차이 나는 수정인지 */
+  function isBigEdit(o, v) {
+    return kstDayKey(o) !== kstDayKey(v) || Math.abs(v - o) >= 3600000;
   }
 
   /* ---------- status ---------- */
@@ -1380,17 +1390,28 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
     renderUsed();
   }
 
+  /* 시간 수정 반영: 같은 날 1시간 미만의 오타 수정만 덮어쓰고,
+     다른 날이거나 1시간 이상 차이 나는 수정은 이전 기록을 남긴 채 새 기록으로 누적한다. */
   function syncCooldownHistory(boss, oldList, newList) {
-    var n = Math.max(oldList.length, newList.length);
-    for (var i = 0; i < n; i++) {
-      var o = oldList[i], v = newList[i];
-      var slotTag = (n > 1 ? (i + 1) + '회차 ' : '');
-      if (v !== undefined && o !== undefined) {
-        if (o !== v) histReplace(boss, o, v, slotTag + '수정');
-      } else if (v !== undefined) {
-        histAdd(boss, v, slotTag + '수정');
+    var multi = (boss.def.slots || 1) > 1;
+    function tagFor(newIdx) { return (multi ? (newIdx + 1) + '회차 ' : '') + '수정'; }
+    var olds = oldList.slice();
+    var news = [], i, j;
+    for (j = 0; j < newList.length; j++) news.push({ v: newList[j], idx: j });
+    /* 그대로 남은 시각(정렬 위치가 밀린 경우 포함)은 먼저 짝지어 건드리지 않는다. */
+    for (i = olds.length - 1; i >= 0; i--) {
+      for (j = 0; j < news.length; j++) {
+        if (news[j].v === olds[i]) { news.splice(j, 1); olds.splice(i, 1); break; }
       }
     }
+    var pairs = Math.min(olds.length, news.length);
+    for (i = 0; i < pairs; i++) {
+      var o = olds[i], item = news[i];
+      if (o === item.v) continue;
+      if (isBigEdit(o, item.v)) histAdd(boss, item.v, tagFor(item.idx));
+      else histReplace(boss, o, item.v, tagFor(item.idx));
+    }
+    for (i = pairs; i < news.length; i++) histAdd(boss, news[i].v, tagFor(news[i].idx));
   }
 
   function saveCooldownEdit() {
@@ -1410,6 +1431,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
         vals.push(res.t);
       }
       vals.sort(function (a, b) { return a - b; });
+      ensureHistSeeded(boss);
       if (vals.length === 0) {
         if (boss.custom) setBossState(boss, staticFields(boss));
         else { removeRaw(boss.key); boss.state = null; }
@@ -1421,6 +1443,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
       res = pastTimeFromInput(els.dtInput.value, now);
       if (!res.ok) { showErr(els.dtErr, res.msg); try { els.dtInput.focus(); } catch (e) {} return; }
       var oldSingle = cooldownLasts(boss, boss.state);
+      ensureHistSeeded(boss);
       setBossState(boss, Object.assign({}, staticFields(boss), { last: res.t }));
       syncCooldownHistory(boss, oldSingle, [res.t]);
     }
@@ -1440,12 +1463,15 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
       if (!res.ok) { showErr(els.dailyErr, '마지막 입장 시각: ' + res.msg); try { els.dailyLastInput.focus(); } catch (e) {} return; }
       newLast = res.t;
     }
+    ensureHistSeeded(boss);
     var keep = {};
     if (newLast !== null) keep.last = newLast;
     setBossState(boss, Object.assign({}, staticFields(boss), keep, { day: kstDayKey(now), used: usedDraft }));
     if (newLast !== null) {
-      if (oldLast !== null && oldLast !== newLast) histReplace(boss, oldLast, newLast, '수정');
-      else if (oldLast === null) histAdd(boss, newLast, '수정');
+      if (oldLast !== null && oldLast !== newLast) {
+        if (isBigEdit(oldLast, newLast)) histAdd(boss, newLast, '수정');
+        else histReplace(boss, oldLast, newLast, '수정');
+      } else if (oldLast === null) histAdd(boss, newLast, '수정');
     }
     closeSheet();
     pulse(boss, now);
@@ -1480,7 +1506,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:13px; line-heigh
   function openHistory(boss) {
     sheetBoss = null;
     histBoss = boss;
-    if (readRaw(histKey(boss)) === null) histWrite(boss, histSeed(boss));
+    ensureHistSeeded(boss);
     renderHist();
     showSheet('hist', boss.def.name + ' · 입장 기록');
   }
