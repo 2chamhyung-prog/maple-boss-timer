@@ -14,7 +14,7 @@
   --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
   --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
   --key:#000000; --on-key:#FFFFFF;
-  --ok:#0B7A4B; --wait:#B45309; --bad:#B3261E;
+  --ok:#0B7A4B; --wait:#B45309; --bad:#B3261E; --bad-bg: rgba(179,38,30,.10);
   --scrim: rgba(16,17,20,.42);
   --shadow: 0 8px 28px rgba(0,0,0,.14);
 }
@@ -24,7 +24,7 @@
     --ground:#101114; --card:#1B1D22; --fill: rgba(255,255,255,.07);
     --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
     --key:#F4F5F7; --on-key:#111214;
-    --ok:#4ACB8B; --wait:#F2A93B; --bad:#FF7A70;
+    --ok:#4ACB8B; --wait:#F2A93B; --bad:#FF7A70; --bad-bg: rgba(255,122,112,.16);
     --scrim: rgba(0,0,0,.6);
     --shadow: 0 8px 28px rgba(0,0,0,.5);
   }
@@ -293,7 +293,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
 .step-val .unit{ margin-left:2px; font-size:14px; font-weight:600; color:var(--quiet); }
 
 .hint{ margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: var(--quiet); }
-.err{ margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--bad); }
+.err{ margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); font-size: 13px; font-weight: 700; line-height: 1.45; }
 .okmsg{ margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--ok); }
 
 .sheet-actions{ display:flex; gap:8px; margin-top:18px; }
@@ -552,6 +552,9 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
   var HIST_PREFIX = 'ml_boss_hist_';
   var SORT_KEY = 'ml_boss_sort';
   var HIST_MAX = 100;
+  var ACCUM_HINT = '다른 날이나 1시간 이상 차이 나는 시각은 이전 기록을 지우지 않고 기록에 새로 쌓여요.';
+  var READY_HINT = '쿨타임이 끝나서 지금 시각으로 채워 뒀어요. 그대로 저장하면 새 입장으로 기록되고 이전 기록도 남아요.';
+  var READY_HINT_MULTI = '쿨타임이 끝난 회차는 지금 시각으로 채워 뒀어요. 그대로 저장하면 새 입장으로 기록되고 이전 기록도 남아요.';
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -630,42 +633,34 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
     return { ok: true, t: t };
   }
 
-  /* ---------- storage (localStorage mirrors to memory only if the browser blocks it) ---------- */
+  /* ---------- storage (per-key: a value falls back to memory only when this browser refuses the write) ---------- */
   var mem = {};
-  var lsBroken = false;
   function readRaw(key) {
-    if (!lsBroken) {
-      try { return window.localStorage.getItem(key); }
-      catch (e) { lsBroken = true; }
-    }
-    return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null;
+    if (Object.prototype.hasOwnProperty.call(mem, key)) return mem[key];
+    try { return window.localStorage.getItem(key); }
+    catch (e) { return null; }
   }
   function writeRaw(key, val) {
-    if (!lsBroken) {
-      try { window.localStorage.setItem(key, val); return; }
-      catch (e) { lsBroken = true; }
-    }
-    mem[key] = val;
+    val = String(val);
+    try { window.localStorage.setItem(key, val); delete mem[key]; }
+    catch (e) { mem[key] = val; }
   }
   function removeRaw(key) {
-    if (!lsBroken) {
-      try { window.localStorage.removeItem(key); return; }
-      catch (e) { lsBroken = true; }
-    }
     delete mem[key];
+    try { window.localStorage.removeItem(key); } catch (e) {}
   }
   function allKeys() {
-    if (!lsBroken) {
-      try {
-        var out = [];
-        for (var i = 0; i < window.localStorage.length; i++) {
-          var k = window.localStorage.key(i);
-          if (k) out.push(k);
-        }
-        return out;
-      } catch (e) { lsBroken = true; }
+    var out = [], seen = {}, i, k;
+    try {
+      for (i = 0; i < window.localStorage.length; i++) {
+        k = window.localStorage.key(i);
+        if (k && !seen[k]) { seen[k] = 1; out.push(k); }
+      }
+    } catch (e) {}
+    for (k in mem) {
+      if (Object.prototype.hasOwnProperty.call(mem, k) && !seen[k]) { seen[k] = 1; out.push(k); }
     }
-    return Object.keys(mem);
+    return out;
   }
   function readJson(key) {
     var raw = readRaw(key);
@@ -716,6 +711,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
   var histBoss = null;
   var formEditBoss = null;
   var usedDraft = 0;
+  var editDayKey = '';
   var addKind = 'cooldown';
   var addUnit = 'h';
   var addLimit = 1;
@@ -1201,6 +1197,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
   }
   /* 초기화는 타이머만 지우고 입장 기록(ml_boss_hist_*)은 유지한다. */
   function doReset(boss, now) {
+    ensureHistSeeded(boss);   /* 기록함이 아직 없는 구버전 사용자도 지우기 전에 오늘까지의 기록부터 남긴다 */
     if (boss.custom) setBossState(boss, staticFields(boss));
     else { removeRaw(boss.key); boss.state = null; }
     pendingReset = null;
@@ -1234,6 +1231,15 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
   function showErr(el, msg) {
     el.textContent = msg; el.hidden = false;
     try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  }
+  /* 오류가 난 날짜 입력으로 돌아가되, iOS(거친 포인터)에서는 포커스를 건너뛴다:
+     datetime-local에 포커스하면 네이티브 피커가 다시 떠서 방금 띄운 오류 문구를 가려 버린다. */
+  function focusDateInput(el) {
+    try {
+      if (!el) return;
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+      el.focus();
+    } catch (e) {}
   }
   function hideErr(el) { el.hidden = true; el.textContent = ''; }
   function showMsg(el, msg) { el.textContent = msg; el.hidden = false; }
@@ -1295,10 +1301,13 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
   }
 
   /* ----- cooldown edit ----- */
-  function buildSlotInputs(slots, lasts) {
+  /* 회차 입력칸 기본값: 쿨타임이 살아 있는 기록은 그 시각, 이미 끝난 가장 오래된 회차 하나는 지금 시각으로 채운다. */
+  function buildSlotInputs(slots, lasts, now, hours) {
     els.dtMulti.textContent = '';
     els.dtSlotInputs = [];
     els.dtSlotClears = [];
+    var dur = (Number(hours) || 0) * 3600000;
+    var filledNow = false;
     for (var i = 0; i < slots; i++) {
       var id = 'dtSlot' + i;
       var lab = document.createElement('label');
@@ -1312,7 +1321,10 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
       inp.id = id;
       inp.className = 'field';
       inp.setAttribute('autocomplete', 'off');
-      if (lasts[i] !== undefined && lasts[i] !== null && isFinite(lasts[i])) inp.value = toKstInput(lasts[i]);
+      if (lasts[i] !== undefined && lasts[i] !== null && isFinite(lasts[i])) {
+        if (i === 0 && dur > 0 && lasts[i] + dur <= now) { inp.value = toKstInput(now); filledNow = true; }
+        else inp.value = toKstInput(Math.min(lasts[i], now));
+      }
       var clr = document.createElement('button');
       clr.type = 'button';
       clr.className = 'dt-clear';
@@ -1331,6 +1343,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
       els.dtSlotClears.push(clr);
     }
     syncSlotClears();
+    return filledNow;
   }
   function syncSlotClears() {
     if (!els.dtSlotClears) return;
@@ -1348,20 +1361,26 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
     if (boss.def.kind === 'cooldown') {
       var slots = boss.def.slots || 1;
       var lasts = cooldownLasts(boss, boss.state);
+      var stNow = getStatus(boss, now);
       if (slots > 1) {
-        buildSlotInputs(slots, lasts);
+        var filledNow = buildSlotInputs(slots, lasts, now, boss.def.hours);
         els.dtSingleGrp.hidden = true;
         els.dtMultiGrp.hidden = false;
+        els.dtAccumHint.textContent = filledNow ? READY_HINT_MULTI : ACCUM_HINT;
         showSheet('editCooldown', boss.def.name + ' · 회차별 입장 시각');
       } else {
         var last = lasts.length ? lasts[lasts.length - 1] : null;
-        els.dtInput.value = toKstInput(last !== null ? Math.min(last, now) : now);
+        /* 쿨타임이 살아 있으면 그 기록을 고치게 두고, 이미 끝났으면 새 입장을 기록할 차례이므로 지금 시각을 채운다. */
+        var expired = last !== null && stNow.ready;
+        els.dtInput.value = toKstInput((last !== null && !stNow.ready) ? Math.min(last, now) : now);
         els.dtSingleGrp.hidden = false;
         els.dtMultiGrp.hidden = true;
+        els.dtAccumHint.textContent = expired ? READY_HINT : ACCUM_HINT;
         showSheet('editCooldown', boss.def.name + ' · 마지막 입장 시각');
       }
     } else {
       var today = kstDayKey(now);
+      editDayKey = today;
       var used = 0;
       if (boss.state && boss.state.day === today) {
         var u = Number(boss.state.used);
@@ -1396,6 +1415,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
   /* 시간 수정 반영: 같은 날 1시간 미만의 오타 수정만 덮어쓰고,
      다른 날이거나 1시간 이상 차이 나는 수정은 이전 기록을 남긴 채 새 기록으로 누적한다. */
   function syncCooldownHistory(boss, oldList, newList) {
+    var outcome = { added: 0, replaced: 0 };
     var multi = (boss.def.slots || 1) > 1;
     function tagFor(newIdx) { return (multi ? (newIdx + 1) + '회차 ' : '') + '수정'; }
     var olds = oldList.slice();
@@ -1421,10 +1441,25 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
       if (bi < 0) break;
       if (isBigEdit(olds[bi], news[bj].v)) break;
       histReplace(boss, olds[bi], news[bj].v, tagFor(news[bj].idx));
+      outcome.replaced++;
       olds.splice(bi, 1);
       news.splice(bj, 1);
     }
-    for (i = 0; i < news.length; i++) histAdd(boss, news[i].v, tagFor(news[i].idx));
+    for (i = 0; i < news.length; i++) { histAdd(boss, news[i].v, tagFor(news[i].idx)); outcome.added++; }
+    return outcome;
+  }
+
+  /* 저장 직후 토스트: 무엇이 반영됐는지 한눈에 알 수 있게 */
+  function savedToast(boss, outcome, unchanged, cleared, now) {
+    if (unchanged) return '같은 시각이라 변경 없음';
+    var msg = '저장됨';
+    if (outcome.added > 0) msg += ' · 기록에 추가됨';
+    if (outcome.replaced > 0) msg += ' · 기록 시각 수정됨';
+    if (cleared) msg += ' · 기록 비움';
+    var st = getStatus(boss, now);
+    if (st.hasRecord && !st.ready && st.next) msg += ' · 가능 ' + fmtStamp(st.next);
+    else if (boss.def.kind === 'cooldown' && (boss.def.slots || 1) === 1 && st.hasRecord) msg += ' · 지금 입장 가능';
+    return msg;
   }
 
   function saveCooldownEdit() {
@@ -1433,6 +1468,8 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
     var now = Date.now();
     var slots = boss.def.slots || 1;
     var res, i;
+    var outcome = { added: 0, replaced: 0 };
+    var unchanged = false, cleared = false;
     if (slots > 1) {
       var oldList = cooldownLasts(boss, boss.state);
       var vals = [];
@@ -1443,67 +1480,79 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
            같은 분이면 기존 밀리초 타임스탬프를 그대로 유지한다. */
         if (i < oldList.length && toKstInput(oldList[i]) === raw) { vals.push(oldList[i]); continue; }
         res = pastTimeFromInput(raw, now);
-        if (!res.ok) { showErr(els.dtErr, (i + 1) + '회차: ' + res.msg); try { els.dtSlotInputs[i].focus(); } catch (e) {} return; }
+        if (!res.ok) { showErr(els.dtErr, (i + 1) + '회차: ' + res.msg); focusDateInput(els.dtSlotInputs[i]); return; }
         vals.push(res.t);
       }
       vals.sort(function (a, b) { return a - b; });
+      unchanged = vals.length === oldList.length;
+      if (unchanged) for (i = 0; i < vals.length; i++) if (vals[i] !== oldList[i]) { unchanged = false; break; }
       ensureHistSeeded(boss);
       if (vals.length === 0) {
+        cleared = oldList.length > 0;
         if (boss.custom) setBossState(boss, staticFields(boss));
         else { removeRaw(boss.key); boss.state = null; }
       } else {
         setBossState(boss, Object.assign({}, staticFields(boss), { lasts: vals }));
       }
-      syncCooldownHistory(boss, oldList, vals);
+      if (!unchanged) outcome = syncCooldownHistory(boss, oldList, vals);
     } else {
       var oldSingle = cooldownLasts(boss, boss.state);
       var oldVal = oldSingle.length ? oldSingle[oldSingle.length - 1] : null;
       var rawSingle = String(els.dtInput.value || '').trim();
       if (oldVal !== null && toKstInput(oldVal) === rawSingle) {
         /* 같은 분이면 기존 타임스탬프(밀리초) 유지, 기록·태그 변경 없음 */
+        unchanged = true;
         ensureHistSeeded(boss);
         setBossState(boss, Object.assign({}, staticFields(boss), { last: oldVal }));
       } else {
         res = pastTimeFromInput(rawSingle, now);
-        if (!res.ok) { showErr(els.dtErr, res.msg); try { els.dtInput.focus(); } catch (e) {} return; }
+        if (!res.ok) { showErr(els.dtErr, res.msg); focusDateInput(els.dtInput); return; }
         ensureHistSeeded(boss);
         setBossState(boss, Object.assign({}, staticFields(boss), { last: res.t }));
-        syncCooldownHistory(boss, oldSingle, [res.t]);
+        outcome = syncCooldownHistory(boss, oldSingle, [res.t]);
       }
     }
     closeSheet();
     pulse(boss, now);
+    showToast(savedToast(boss, outcome, unchanged, cleared, now));
   }
 
   function saveDailyEdit() {
     var boss = sheetBoss;
     if (!boss) return;
     var now = Date.now();
+    var todayNow = kstDayKey(now);
     var oldLast = (boss.state && typeof boss.state.last === 'number' && isFinite(boss.state.last)) ? boss.state.last : null;
+    var oldUsedToday = (boss.state && boss.state.day === todayNow) ? Math.min(boss.def.limit, Math.max(0, Math.floor(Number(boss.state.used) || 0))) : 0;
     var raw = String(els.dailyLastInput.value || '').trim();
     var newLast = null;
+    var outcome = { added: 0, replaced: 0 };
     if (raw) {
       if (oldLast !== null && toKstInput(oldLast) === raw) {
         /* 같은 분이면 기존 타임스탬프(밀리초) 유지, 기록·태그 변경 없음 */
         newLast = oldLast;
       } else {
         var res = pastTimeFromInput(raw, now);
-        if (!res.ok) { showErr(els.dailyErr, '마지막 입장 시각: ' + res.msg); try { els.dailyLastInput.focus(); } catch (e) {} return; }
+        if (!res.ok) { showErr(els.dailyErr, '마지막 입장 시각: ' + res.msg); focusDateInput(els.dailyLastInput); return; }
         newLast = res.t;
       }
     }
+    /* 시트를 열어 둔 사이 자정(KST)이 지났으면 오늘 사용 횟수는 0부터 새로 센다. */
+    var used = (editDayKey && editDayKey !== todayNow) ? 0 : usedDraft;
     ensureHistSeeded(boss);
     var keep = {};
     if (newLast !== null) keep.last = newLast;
-    setBossState(boss, Object.assign({}, staticFields(boss), keep, { day: kstDayKey(now), used: usedDraft }));
+    setBossState(boss, Object.assign({}, staticFields(boss), keep, { day: todayNow, used: used }));
     if (newLast !== null) {
       if (oldLast !== null && oldLast !== newLast) {
-        if (isBigEdit(oldLast, newLast)) histAdd(boss, newLast, '수정');
-        else histReplace(boss, oldLast, newLast, '수정');
-      } else if (oldLast === null) histAdd(boss, newLast, '수정');
+        if (isBigEdit(oldLast, newLast)) { histAdd(boss, newLast, '수정'); outcome.added = 1; }
+        else { histReplace(boss, oldLast, newLast, '수정'); outcome.replaced = 1; }
+      } else if (oldLast === null) { histAdd(boss, newLast, '수정'); outcome.added = 1; }
     }
+    var unchanged = (newLast === oldLast) && (used === oldUsedToday);
     closeSheet();
     pulse(boss, now);
+    showToast(unchanged ? ((oldLast !== null && newLast === oldLast) ? '같은 시각이라 변경 없음' : '변경된 내용 없음') : savedToast(boss, outcome, false, false, now));
   }
 
   /* ----- history sheet ----- */
@@ -1845,7 +1894,7 @@ textarea.field{ min-height:170px; padding: 12px 14px; font-size:16px; line-heigh
   /* ---------- init ---------- */
   function init() {
     var ids = ['clock', 'addBtn', 'list', 'layer', 'sheet', 'sheetTitle',
-      'editCooldown', 'dtSingleGrp', 'dtMultiGrp', 'dtMulti', 'dtInput', 'dtQuick', 'dtErr', 'dtSave', 'customLinks', 'openCustomEdit',
+      'editCooldown', 'dtSingleGrp', 'dtMultiGrp', 'dtMulti', 'dtInput', 'dtQuick', 'dtAccumHint', 'dtErr', 'dtSave', 'customLinks', 'openCustomEdit',
       'editDaily', 'usedMinus', 'usedVal', 'usedPlus', 'usedMax', 'usedSave', 'dailyLastInput', 'dailyLastClear', 'dailyErr', 'dailyCustomLinks', 'openCustomEditDaily',
       'addBody', 'addName', 'kindSeg', 'addCooldownGrp', 'addHours', 'unitSeg', 'hoursQuick', 'addDailyGrp', 'limitSeg', 'addErr', 'addSave',
       'histBody', 'histList', 'histEmpty', 'histClearZone', 'histClear',
